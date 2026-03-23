@@ -1,0 +1,432 @@
+/**
+ * Facebook Post Scanner - Content Script
+ * Scans Facebook feed, extracts posts with job-related keywords, and saves to storage
+ */
+
+import type { Post } from "../types/post";
+import { ScannerOverlay } from "./overlay";
+
+// Keywords to search for (in lowercase)
+const KEYWORDS = ["tuyển dụng", "job", "intern"];
+
+// Store processed post IDs to avoid duplicates
+const processedPosts = new Set<string>();
+
+// Auto-scroll configuration
+const AUTO_SCROLL_CONFIG = {
+  enabled: true,                    // Bật/tắt auto-scroll
+  maxScrolls: 100,                   // Số lần scroll tối đa
+  scrollInterval: 2000,             // Thời gian giữa mỗi lần scroll (ms)
+  scrollDistance: 800,              // Khoảng cách scroll mỗi lần (px)
+  stopIfNoNewPosts: 20,              // Dừng nếu 3 lần scroll liên tiếp không có post mới
+  minPostsBeforeScroll: 5,          // Tối thiểu posts phải scan trước khi scroll
+};
+
+// Auto-scroll state
+let autoScrollState = {
+  isRunning: false,
+  scrollCount: 0,
+  consecutiveNoNewPosts: 0,
+  lastPostCount: 0,
+  totalPostsScanned: 0,
+  isPaused: false,
+  isStopped: false,
+};
+
+// Overlay instance
+let overlay: ScannerOverlay | null = null;
+
+/**
+ * Generate a unique ID for a post based on its content
+ */
+function generatePostId(text: string): string {
+  // Simple hash function
+  let hash = 0;
+  for (let i = 0; i < text.length; i++) {
+    const char = text.charCodeAt(i);
+    hash = (hash << 5) - hash + char;
+    hash = hash & hash; // Convert to 32bit integer
+  }
+  return Math.abs(hash).toString(36);
+}
+
+/**
+ * Extract post link from the post element
+ */
+function extractPostLink(postElement: Element): string {
+  // Try different methods to find the post link
+  
+  // Method 1: Look for timestamp link (most reliable)
+  const timestampLinks = postElement.querySelectorAll('a[href*="/posts/"], a[href*="/permalink/"], a[href*="/story.php"]');
+  for (const link of Array.from(timestampLinks)) {
+    const href = (link as HTMLAnchorElement).href;
+    if (href && !href.includes('/groups/') && !href.includes('/photo/')) {
+      return href.split('?')[0]; // Remove query params
+    }
+  }
+  
+  // Method 2: Look for any link with aria-label containing time
+  const timeLinks = postElement.querySelectorAll('a[aria-label*="giờ"], a[aria-label*="phút"], a[aria-label*="ngày"]');
+  if (timeLinks.length > 0) {
+    const href = (timeLinks[0] as HTMLAnchorElement).href;
+    if (href) return href.split('?')[0];
+  }
+  
+  // Method 3: Fallback - current page URL
+  return window.location.href;
+}
+
+/**
+ * Extract author name from post
+ */
+function extractAuthor(postElement: Element): string | undefined {
+  // Look for h2, h3, or strong tags that typically contain author name
+  const authorElements = postElement.querySelectorAll('h2 a, h3 a, h4 a, strong a');
+  if (authorElements.length > 0) {
+    const text = (authorElements[0] as HTMLElement).innerText;
+    if (text && text.length < 100) return text; // Reasonable name length
+  }
+  return undefined;
+}
+
+/**
+ * Extract timestamp from post
+ */
+function extractTimestamp(postElement: Element): string | undefined {
+  // Look for elements with abbreviation or aria-label containing time info
+  const timeElements = postElement.querySelectorAll('[aria-label*="giờ"], [aria-label*="phút"], [aria-label*="ngày"], abbr');
+  if (timeElements.length > 0) {
+    const label = timeElements[0].getAttribute('aria-label');
+    if (label) return label;
+    return (timeElements[0] as HTMLElement).innerText;
+  }
+  return undefined;
+}
+
+/**
+ * Scan Facebook feed for posts and save to storage
+ */
+async function scanFacebookPosts(): Promise<void> {
+  console.log("🔍 Starting Facebook post scan...");
+
+  // Find all post elements
+  const postElements = document.querySelectorAll<HTMLDivElement>('div[role="article"]');
+
+  console.log(`📊 Total posts found: ${postElements.length}`);
+
+  if (postElements.length === 0) {
+    console.log("⚠️ No posts found. Make sure you're on the Facebook feed.");
+    return;
+  }
+
+  const newPosts: Post[] = [];
+  let totalMatchingPosts = 0;
+
+  // Process each post
+  postElements.forEach((postElement) => {
+    const postText = postElement.innerText;
+    const lowerCaseText = postText.toLowerCase();
+
+    // Check for keywords
+    const foundKeywords = KEYWORDS.filter((keyword) =>
+      lowerCaseText.includes(keyword)
+    );
+
+    if (foundKeywords.length > 0) {
+      totalMatchingPosts++;
+      const postId = generatePostId(postText);
+      
+      // Skip if already processed
+      if (processedPosts.has(postId)) {
+        return;
+      }
+      
+      processedPosts.add(postId);
+
+      const post: Post = {
+        id: postId,
+        text: postText,
+        link: extractPostLink(postElement),
+        author: extractAuthor(postElement),
+        timestamp: extractTimestamp(postElement),
+        foundKeywords,
+      };
+
+      newPosts.push(post);
+    }
+  });
+
+  // Update auto-scroll state
+  if (newPosts.length === 0 && autoScrollState.isRunning) {
+    autoScrollState.consecutiveNoNewPosts++;
+  } else if (newPosts.length > 0) {
+    autoScrollState.consecutiveNoNewPosts = 0;
+  }
+
+  if (newPosts.length > 0) {
+    await savePosts(newPosts);
+    autoScrollState.totalPostsScanned += newPosts.length;
+    console.log(`✅ Saved ${newPosts.length} new posts with keywords`);
+    console.log(`📈 Total unique posts scanned: ${autoScrollState.totalPostsScanned}`);
+    
+    // Update overlay if running
+    if (overlay && autoScrollState.isRunning) {
+      const totalPosts = postElements.length;
+      overlay.updateStats(totalPosts, autoScrollState.totalPostsScanned, autoScrollState.scrollCount);
+    }
+  } else {
+    console.log(`ℹ️ No new posts found with keywords (${totalMatchingPosts} matching posts already processed)`);
+    
+    // Update overlay even if no new posts
+    if (overlay && autoScrollState.isRunning) {
+      const totalPosts = postElements.length;
+      overlay.updateStats(totalPosts, autoScrollState.totalPostsScanned, autoScrollState.scrollCount);
+    }
+  }
+
+  console.log("✨ Scan complete!");
+}
+
+/**
+ * Save posts to chrome.storage.local
+ */
+async function savePosts(newPosts: Post[]): Promise<void> {
+  try {
+    // Get existing posts
+    const result = await chrome.storage.local.get(["posts"]);
+    const existingPosts: Post[] = (result.posts as Post[]) || [];
+
+    // Combine and deduplicate
+    const postMap = new Map<string, Post>();
+    
+    // Add existing posts
+    existingPosts.forEach((post) => {
+      postMap.set(post.id, post);
+    });
+    
+    // Add new posts (will overwrite if ID exists)
+    newPosts.forEach((post) => {
+      postMap.set(post.id, post);
+    });
+
+    const allPosts = Array.from(postMap.values());
+
+    // Save to storage
+    await chrome.storage.local.set({ posts: allPosts });
+
+    // Notify background script
+    chrome.runtime.sendMessage({
+      type: "POSTS_UPDATED",
+      count: allPosts.length,
+    });
+
+    console.log(`💾 Total posts in storage: ${allPosts.length}`);
+  } catch (error) {
+    console.error("Error saving posts:", error);
+  }
+}
+
+/**
+ * Auto-scroll to load more posts
+ */
+async function autoScroll(): Promise<void> {
+  if (!AUTO_SCROLL_CONFIG.enabled) {
+    console.log("⏸️ Auto-scroll is disabled");
+    return;
+  }
+
+  if (autoScrollState.isRunning) {
+    console.log("🔄 Auto-scroll already running");
+    return;
+  }
+
+  // Create and show overlay
+  overlay = new ScannerOverlay();
+  overlay.show();
+  overlay.updateProgress(0, AUTO_SCROLL_CONFIG.maxScrolls);
+
+  // Setup overlay callbacks
+  overlay.onPause(() => {
+    autoScrollState.isPaused = !autoScrollState.isPaused;
+    if (autoScrollState.isPaused) {
+      console.log("⏸️ Auto-scroll paused by user");
+    } else {
+      console.log("▶️ Auto-scroll resumed by user");
+    }
+  });
+
+  overlay.onStop(() => {
+    autoScrollState.isStopped = true;
+    console.log("🛑 Auto-scroll stopped by user");
+  });
+
+  autoScrollState.isRunning = true;
+  autoScrollState.scrollCount = 0;
+  autoScrollState.consecutiveNoNewPosts = 0;
+  autoScrollState.totalPostsScanned = processedPosts.size;
+  autoScrollState.isPaused = false;
+  autoScrollState.isStopped = false;
+
+  console.log("🚀 Starting auto-scroll...");
+  console.log(`⚙️ Config: Max ${AUTO_SCROLL_CONFIG.maxScrolls} scrolls, ${AUTO_SCROLL_CONFIG.scrollInterval}ms interval`);
+
+  const scrollInterval = setInterval(async () => {
+    // Check if user stopped
+    if (autoScrollState.isStopped) {
+      clearInterval(scrollInterval);
+      autoScrollState.isRunning = false;
+      console.log("🛑 Auto-scroll stopped by user");
+      return;
+    }
+
+    // Check if paused
+    if (autoScrollState.isPaused) {
+      console.log("⏸️ Auto-scroll paused, waiting...");
+      return;
+    }
+
+    // Check stop conditions
+    if (autoScrollState.scrollCount >= AUTO_SCROLL_CONFIG.maxScrolls) {
+      clearInterval(scrollInterval);
+      autoScrollState.isRunning = false;
+      const totalPosts = document.querySelectorAll('div[role="article"]').length;
+      console.log(`🏁 Auto-scroll completed: Reached max scrolls (${AUTO_SCROLL_CONFIG.maxScrolls})`);
+      console.log(`✅ Total posts scanned: ${autoScrollState.totalPostsScanned}`);
+      overlay?.complete(totalPosts, autoScrollState.totalPostsScanned);
+      return;
+    }
+
+    if (autoScrollState.consecutiveNoNewPosts >= AUTO_SCROLL_CONFIG.stopIfNoNewPosts) {
+      clearInterval(scrollInterval);
+      autoScrollState.isRunning = false;
+      const totalPosts = document.querySelectorAll('div[role="article"]').length;
+      console.log(`🏁 Auto-scroll stopped: No new posts after ${AUTO_SCROLL_CONFIG.stopIfNoNewPosts} scrolls`);
+      console.log(`✅ Total posts scanned: ${autoScrollState.totalPostsScanned}`);
+      overlay?.complete(totalPosts, autoScrollState.totalPostsScanned);
+      return;
+    }
+
+    // Check if reached bottom
+    const scrollHeight = document.documentElement.scrollHeight;
+    const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+    const clientHeight = document.documentElement.clientHeight;
+
+    if (scrollTop + clientHeight >= scrollHeight - 100) {
+      clearInterval(scrollInterval);
+      autoScrollState.isRunning = false;
+      const totalPosts = document.querySelectorAll('div[role="article"]').length;
+      console.log(`🏁 Auto-scroll completed: Reached bottom of page`);
+      console.log(`✅ Total posts scanned: ${autoScrollState.totalPostsScanned}`);
+      overlay?.complete(totalPosts, autoScrollState.totalPostsScanned);
+      return;
+    }
+
+    // Scroll down
+    autoScrollState.scrollCount++;
+    window.scrollBy({
+      top: AUTO_SCROLL_CONFIG.scrollDistance,
+      behavior: "smooth",
+    });
+
+    console.log(`📜 Auto-scroll ${autoScrollState.scrollCount}/${AUTO_SCROLL_CONFIG.maxScrolls} - Scrolling...`);
+
+    // Update overlay progress
+    const totalPosts = document.querySelectorAll('div[role="article"]').length;
+    overlay?.updateProgress(autoScrollState.scrollCount, AUTO_SCROLL_CONFIG.maxScrolls);
+    overlay?.updateStats(totalPosts, autoScrollState.totalPostsScanned, autoScrollState.scrollCount);
+
+    // Wait a bit for posts to load, then scan
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    await scanFacebookPosts();
+  }, AUTO_SCROLL_CONFIG.scrollInterval);
+}
+
+/**
+ * Setup MutationObserver to detect new posts
+ */
+function setupMutationObserver(): void {
+  const feedContainer = document.querySelector('div[role="feed"]');
+  
+  if (!feedContainer) {
+    console.log("⚠️ Feed container not found, will retry...");
+    // Retry after a delay
+    setTimeout(setupMutationObserver, 2000);
+    return;
+  }
+
+  console.log("👀 Setting up MutationObserver...");
+
+  const observer = new MutationObserver((mutations) => {
+    // Check if new article elements were added
+    const hasNewPosts = mutations.some((mutation) => {
+      return Array.from(mutation.addedNodes).some((node) => {
+        if (node.nodeType === Node.ELEMENT_NODE) {
+          const element = node as Element;
+          return (
+            element.matches('div[role="article"]') ||
+            element.querySelector('div[role="article"]')
+          );
+        }
+        return false;
+      });
+    });
+
+    if (hasNewPosts && !autoScrollState.isRunning) {
+      console.log("🔔 New posts detected, scanning...");
+      scanFacebookPosts();
+    }
+  });
+
+  observer.observe(feedContainer, {
+    childList: true,
+    subtree: true,
+  });
+
+  console.log("✅ MutationObserver active");
+}
+
+// Initialize when page loads
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initializeScanner);
+} else {
+  initializeScanner();
+}
+
+async function initializeScanner(): Promise<void> {
+  console.log("🎯 Facebook Post Scanner initialized!");
+  console.log(`🔍 Searching for keywords: [${KEYWORDS.join(", ")}]`);
+
+  // Initial scan
+  await scanFacebookPosts();
+
+  // Setup observer for new posts
+  setupMutationObserver();
+
+  // Start auto-scroll after initial scan
+  if (AUTO_SCROLL_CONFIG.enabled) {
+    // Wait a bit before starting auto-scroll
+    setTimeout(() => {
+      autoScroll();
+    }, 3000);
+  }
+}
+
+// Manual scroll detection (backup)
+let scrollTimeout: number;
+window.addEventListener("scroll", () => {
+  if (autoScrollState.isRunning) return; // Skip if auto-scrolling
+
+  clearTimeout(scrollTimeout);
+  scrollTimeout = window.setTimeout(() => {
+    console.log("\n🔄 Manual scroll detected, re-scanning...");
+    scanFacebookPosts();
+  }, 2000);
+});
+
+// Also scan when tab becomes visible (user switches back)
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    console.log("\n👁️ Tab visible, re-scanning...");
+    scanFacebookPosts();
+  }
+});

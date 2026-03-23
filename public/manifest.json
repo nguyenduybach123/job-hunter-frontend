@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Facebook Post Scanner",
+  "version": "1.0.0",
+  "description": "Scans Facebook feed and extracts posts containing job-related keywords",
+  "permissions": ["storage"],
+  "action": {
+    "default_title": "Open Scanner"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.facebook.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

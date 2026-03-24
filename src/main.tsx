@@ -1,10 +1,10 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
-import Scanner from "./Scanner";
-import "./index.css";
+import '@/styles/index.css'
+import App from "./app/layout";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <Scanner />
+    <App />
   </React.StrictMode>
 );

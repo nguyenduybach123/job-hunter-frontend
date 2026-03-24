@@ -1,10 +1,14 @@
 export interface Post {
   id: string;
-  text: string;
+  content: string;
   link: string;
-  author?: string;
-  timestamp?: string;
-  foundKeywords: string[];
+  author?: string | null;
+  email?: string | null;
+  keywords: string[];
+  isJob: boolean;
+  processed: boolean;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export interface StorageData {

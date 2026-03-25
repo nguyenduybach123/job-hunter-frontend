@@ -1,6 +1,6 @@
-import { Post } from "../types/post";
-import PostCard from "./PostCard.tsx";
+import { Post } from "@/types/post";
 import "./PostList.css";
+import { PostItemCard } from "./components";
 
 interface PostListProps {
   posts: Post[];
@@ -30,7 +30,7 @@ export default function PostList({ posts }: PostListProps) {
   return (
     <div className="post-list">
       {posts.map((post) => (
-        <PostCard key={post.id} post={post} />
+        <PostItemCard key={post.id} post={post} />
       ))}
     </div>
   );

@@ -1,9 +1,8 @@
-import { useState, useEffect } from "react";
-import { Post } from "../../types/post";
-import SearchBar from "../../components/SearchBar";
-import PostList from "../../components/PostList";
+import PostList from "@/components/modules/posts";
+import { Post } from "@/types/post";
+import { useEffect, useState } from "react";
 
-export default function Scanner() {
+const Home = () => {
   const [posts, setPosts] = useState<Post[]>([]);
   const [filteredPosts, setFilteredPosts] = useState<Post[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -32,8 +31,8 @@ export default function Scanner() {
     } else {
       const query = searchQuery.toLowerCase();
       const filtered = posts.filter((post) =>
-        post.text.toLowerCase().includes(query) ||
-        post.foundKeywords.some((kw) => kw.toLowerCase().includes(query))
+        post.content.toLowerCase().includes(query) ||
+        post.keywords.some((kw) => kw.toLowerCase().includes(query))
       );
       setFilteredPosts(filtered);
     }
@@ -52,17 +51,6 @@ export default function Scanner() {
     }
   };
 
-  const handleSearch = (query: string) => {
-    setSearchQuery(query);
-  };
-
-  const handleClearData = async () => {
-    if (confirm("Bạn có chắc muốn xóa tất cả dữ liệu posts?")) {
-      await chrome.storage.local.clear();
-      setPosts([]);
-      setFilteredPosts([]);
-    }
-  };
 
   return (
     <div className="scanner-container">
@@ -73,13 +61,6 @@ export default function Scanner() {
         </p>
       </header>
 
-      <SearchBar 
-        onSearch={handleSearch} 
-        totalPosts={posts.length}
-        filteredPosts={filteredPosts.length}
-        onClear={handleClearData}
-      />
-
       {loading ? (
         <div className="loading">Đang tải dữ liệu...</div>
       ) : (
@@ -88,3 +69,5 @@ export default function Scanner() {
     </div>
   );
 }
+
+export default Home

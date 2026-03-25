@@ -1,25 +1,19 @@
 // Core
-import { Outlet } from 'react-router-dom'
-import { ThemeProvider } from 'next-themes'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 
 // App
-import i18n from '@/configs/i18n'
-import '@/configs/animate-on-scroll'
+import queryClient from '../configs/query-client'
+import { Outlet } from 'react-router'
+import { Toaster } from '@/components/ui/sonner'
 
 
 const App = () => {
-  console.log('language', i18n.language)
-
   return (
     <QueryClientProvider client={queryClient}>
-      <NavigationTopLoading />
-      <ThemeProvider attribute='class'>
-        <div className='min-h-dvh w-screen max-w-full'>
+      <div className='min-h-dvh w-screen max-w-full'>
           <Outlet />
         </div>
-      </ThemeProvider>
       <Toaster
         toastOptions={{
           classNames: {

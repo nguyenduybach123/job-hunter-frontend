@@ -1,8 +1,8 @@
 // Core
-import { createBrowserRouter } from 'react-router-dom'
 
 // App
 import routes from '@/app/lib/routes'
+import { createBrowserRouter } from 'react-router'
 
 // Router
 const router = createBrowserRouter(routes)

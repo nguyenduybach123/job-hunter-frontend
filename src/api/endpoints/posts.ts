@@ -71,7 +71,6 @@ export const getPostsControllerCreateBatchUrl = () => {
 
 
 
-
   return `/posts/batch`
 }
 

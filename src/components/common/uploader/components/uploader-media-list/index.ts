@@ -1,1 +1,1 @@
-export { default } from "./UploaderMediaList";
+export { default } from './UploaderMediaList'

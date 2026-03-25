@@ -1,1 +1,1 @@
-export { default } from "./UploaderExistList";
+export { default } from './UploaderExistList'

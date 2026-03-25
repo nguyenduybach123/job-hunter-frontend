@@ -12,7 +12,6 @@ const App = () => {
   return (
     <QueryClientProvider client={queryClient}>
       <div className='min-h-dvh w-screen max-w-full'>
-        App Layout
         <Outlet />
       </div>
       <Toaster

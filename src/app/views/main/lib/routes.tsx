@@ -1,9 +1,10 @@
 // Core
+import { ROUTE_PATHS } from '@/constants/path'
 import { RouteObject } from 'react-router-dom'
 
 // App routes
 const mainRoutes: RouteObject = {
-  path: '/main',
+  path: ROUTE_PATHS.app.path,
   lazy: async () => {
     const { default: Main } = await import('../layout')
     return {

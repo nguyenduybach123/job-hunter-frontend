@@ -83,11 +83,9 @@ const Sidebar: FC = () => {
     >
       <div className="flex flex-col h-full w-16 shrink-0 items-center">
         {/* Logo */}
-        <Button variant="ghost" size="icon" className="mb-6 h-10 w-10 shrink-0">
-          <div className="flex h-8 w-8 items-center justify-center">
-            <Image src="/logo.png" alt="Logo" width={32} height={32} className="object-contain" />
-          </div>
-        </Button>
+        <div className="flex h-8 w-8 items-center justify-center mb-8">
+            <Image src="/logo.png" alt="Logo" className="object-contain size-36" />
+        </div>
 
         <Button
           variant="ghost"
@@ -187,7 +185,7 @@ const Sidebar: FC = () => {
           </div>
         </nav>
 
-        <div className="flex flex-col gap-1 pt-4 items-center">
+        {/* <div className="flex flex-col gap-1 pt-4 items-center">
           <Button
             variant="ghost"
             onClick={() => setShowAccountMenu(!showAccountMenu)}
@@ -218,7 +216,7 @@ const Sidebar: FC = () => {
             <ArrowUpFromDot className="h-5 w-5 shrink-0" />
           </Button>
           <div className="text-[9px] text-muted-foreground text-center font-medium">Upgrade</div>
-        </div>
+        </div> */}
       </div>
 
       {openPanel && (

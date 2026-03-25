@@ -2,9 +2,9 @@
 
 // App
 import routes from '@/app/lib/routes'
-import { createBrowserRouter } from 'react-router'
+import { createHashRouter } from 'react-router-dom'
 
 // Router
-const router = createBrowserRouter(routes)
+const router = createHashRouter(routes)
 
 export default router

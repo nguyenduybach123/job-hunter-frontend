@@ -12,14 +12,19 @@ const App = () => {
   return (
     <QueryClientProvider client={queryClient}>
       <div className='min-h-dvh w-screen max-w-full'>
-          <Outlet />
-        </div>
+        App Layout
+        <Outlet />
+      </div>
       <Toaster
+        position="top-right"
         toastOptions={{
-          classNames: {
-            success: 'bg-transparent/50! backdrop-blur-2xl text-primary!'
-          }
+          duration: 3000,
+          style: {
+            background: '#333',
+            color: '#fff',
+          },
         }}
+          
       />
       <ReactQueryDevtools initialIsOpen={false} />
     </QueryClientProvider>

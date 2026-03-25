@@ -5,8 +5,6 @@ export interface Post {
   author?: string | null;
   email?: string | null;
   keywords: string[];
-  isJob: boolean;
-  processed: boolean;
   createdAt: Date;
   updatedAt: Date;
 }

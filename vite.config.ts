@@ -6,6 +6,7 @@ import path from 'node:path'
 
 // https://vitejs.dev/config/
 export default defineConfig({
+  base: "./",
   plugins: [react(), tailwindcss()],
   publicDir: "public",
   resolve: { alias: { '@': path.resolve(__dirname, './src') } },
@@ -14,10 +15,10 @@ export default defineConfig({
     emptyOutDir: true,
     rollupOptions: {
       input: {
-        scanner: resolve(__dirname, "scanner.html"),
+        index: resolve(__dirname, "index.html"),
         content: resolve(__dirname, "src/content/content.ts"),
         background: resolve(__dirname, "src/background/background.ts"),
-      },
+      },  
       output: {
         entryFileNames: (chunkInfo) => {
           // Keep content and background scripts in root of dist/

@@ -76,6 +76,29 @@ function extractPostLink(postElement: Element): string {
   return window.location.href;
 }
 
+function extractPostEmail(postElement: Element): string | undefined {
+  // 1. Method: mailto links (reliable)
+  const mailtoLinks = postElement.querySelectorAll('a[href^="mailto:"]');
+  if (mailtoLinks.length > 0) {
+    const href = (mailtoLinks[0] as HTMLAnchorElement).href;
+    return href.replace(/^mailto:/, "").split("?")[0];
+  }
+
+  // 2. Method: scan text content for email
+  const text = postElement.textContent;
+  if (!text) return undefined;
+
+  const emailMatch = text.match(
+    /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/
+  );
+
+  if (emailMatch) {
+    return emailMatch[0];
+  }
+
+  return undefined;
+}
+
 /**
  * Extract author name from post
  */
@@ -92,16 +115,83 @@ function extractAuthor(postElement: Element): string | undefined {
 /**
  * Extract timestamp from post
  */
-function extractTimestamp(postElement: Element): string | undefined {
-  // Look for elements with abbreviation or aria-label containing time info
-  const timeElements = postElement.querySelectorAll('[aria-label*="giờ"], [aria-label*="phút"], [aria-label*="ngày"], abbr');
-  if (timeElements.length > 0) {
-    const label = timeElements[0].getAttribute('aria-label');
-    if (label) return label;
-    return (timeElements[0] as HTMLElement).innerText;
+function parseVietnameseTime(text: string): Date | undefined {
+  const now = new Date();
+  text = text.toLowerCase();
+
+  // 1. "x phút trước"
+  const minutesMatch = text.match(/(\d+)\s*phút/);
+  if (minutesMatch) {
+    const minutes = Number(minutesMatch[1]);
+    return new Date(now.getTime() - minutes * 60 * 1000);
   }
+
+  // 2. "x giờ trước"
+  const hoursMatch = text.match(/(\d+)\s*giờ/);
+  if (hoursMatch) {
+    const hours = Number(hoursMatch[1]);
+    return new Date(now.getTime() - hours * 60 * 60 * 1000);
+  }
+
+  // 3. "x ngày trước"
+  const daysMatch = text.match(/(\d+)\s*ngày/);
+  if (daysMatch) {
+    const days = Number(daysMatch[1]);
+    return new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+  }
+
+  // 4. "hôm qua lúc 14:30"
+  if (text.includes("hôm qua")) {
+    const timeMatch = text.match(/(\d{1,2}):(\d{2})/);
+    const date = new Date(now);
+    date.setDate(now.getDate() - 1);
+
+    if (timeMatch) {
+      date.setHours(Number(timeMatch[1]));
+      date.setMinutes(Number(timeMatch[2]));
+    } else {
+      date.setHours(0, 0, 0, 0);
+    }
+
+    return date;
+  }
+
+  // 5. "25 tháng 3 lúc 09:15"
+  const fullDateMatch = text.match(
+    /(\d{1,2})\s*tháng\s*(\d{1,2})(?:.*?(\d{1,2}):(\d{2}))?/
+  );
+
+  if (fullDateMatch) {
+    const day = Number(fullDateMatch[1]);
+    const month = Number(fullDateMatch[2]) - 1;
+    const hours = Number(fullDateMatch[3] || 0);
+    const minutes = Number(fullDateMatch[4] || 0);
+
+    const year = now.getFullYear();
+
+    return new Date(year, month, day, hours, minutes);
+  }
+
   return undefined;
 }
+
+function extractTimestamp(postElement: Element): Date | undefined {
+  const timeElements = postElement.querySelectorAll(
+    '[aria-label*="giờ"], [aria-label*="phút"], [aria-label*="ngày"], abbr'
+  );
+
+  if (timeElements.length === 0) return undefined;
+
+  const raw =
+    timeElements[0].getAttribute("aria-label") ||
+    (timeElements[0] as HTMLElement).innerText;
+
+  if (!raw) return undefined;
+
+  return parseVietnameseTime(raw);
+}
+
+
 
 /**
  * Scan Facebook feed for posts and save to storage
@@ -145,11 +235,13 @@ async function scanFacebookPosts(): Promise<void> {
 
       const post: Post = {
         id: postId,
-        text: postText,
+        content: postText,
         link: extractPostLink(postElement),
         author: extractAuthor(postElement),
-        timestamp: extractTimestamp(postElement),
-        foundKeywords,
+        email: extractPostEmail(postElement),
+        createdAt: extractTimestamp(postElement) ?? new Date(),
+        updatedAt: new Date(),
+        keywords: foundKeywords,
       };
 
       newPosts.push(post);

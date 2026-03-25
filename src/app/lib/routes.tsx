@@ -1,12 +1,14 @@
 // Core
-import { RouteObject } from 'react-router'
+import { RouteObject } from 'react-router-dom'
 
 // App
 import { ROUTE_PATHS } from '@/constants/path'
+import mainRoutes from '../views/main/lib/routes'
 
 // App routes
 const appRoutes: RouteObject[] = [
-  {
+  // App
+   {
     children: [
       // App
       {
@@ -17,7 +19,7 @@ const appRoutes: RouteObject[] = [
             element: <App />
           }
         },
-        children: []
+        children: [mainRoutes]
       }
     ],
   }

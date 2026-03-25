@@ -1,5 +1,4 @@
 import { Post } from "@/types/post";
-import "./PostList.css";
 import { PostItemCard } from "./components";
 
 interface PostListProps {

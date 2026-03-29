@@ -3,24 +3,38 @@
  * Scans Facebook feed, extracts posts with job-related keywords, and saves to storage
  */
 
-import type { Post } from "../types/post";
-import { ScannerOverlay } from "./overlay";
+import type { Post } from '../types/post'
+import { ScannerOverlay } from './overlay'
+
+type MessageType = 'START_SCAN' | 'STOP_SCAN' | 'SCAN_STARTED' | 'SCAN_PROGRESS' | 'SCAN_DONE' | 'SCAN_ERROR'
+
+interface ScanProgressPayload {
+  progress: number
+  total: number
+  matched: number
+  scrolls: number
+}
+
+interface ScanMessage {
+  type: MessageType
+  payload?: any
+}
 
 // Keywords to search for (in lowercase)
-const KEYWORDS = ["tuyển dụng", "job", "intern"];
+const KEYWORDS = ['tuyển dụng', 'job', 'intern']
 
 // Store processed post IDs to avoid duplicates
-const processedPosts = new Set<string>();
+const processedPosts = new Set<string>()
 
 // Auto-scroll configuration
 const AUTO_SCROLL_CONFIG = {
-  enabled: true,                    // Bật/tắt auto-scroll
-  maxScrolls: 100,                   // Số lần scroll tối đa
-  scrollInterval: 2000,             // Thời gian giữa mỗi lần scroll (ms)
-  scrollDistance: 800,              // Khoảng cách scroll mỗi lần (px)
-  stopIfNoNewPosts: 20,              // Dừng nếu 3 lần scroll liên tiếp không có post mới
-  minPostsBeforeScroll: 5,          // Tối thiểu posts phải scan trước khi scroll
-};
+  enabled: true, // Bật/tắt auto-scroll
+  maxScrolls: 100, // Số lần scroll tối đa
+  scrollInterval: 2000, // Thời gian giữa mỗi lần scroll (ms)
+  scrollDistance: 800, // Khoảng cách scroll mỗi lần (px)
+  stopIfNoNewPosts: 20, // Dừng nếu 3 lần scroll liên tiếp không có post mới
+  minPostsBeforeScroll: 5 // Tối thiểu posts phải scan trước khi scroll
+}
 
 // Auto-scroll state
 let autoScrollState = {
@@ -30,24 +44,24 @@ let autoScrollState = {
   lastPostCount: 0,
   totalPostsScanned: 0,
   isPaused: false,
-  isStopped: false,
-};
+  isStopped: false
+}
 
 // Overlay instance
-let overlay: ScannerOverlay | null = null;
+let overlay: ScannerOverlay | null = null
 
 /**
  * Generate a unique ID for a post based on its content
  */
 function generatePostId(text: string): string {
   // Simple hash function
-  let hash = 0;
+  let hash = 0
   for (let i = 0; i < text.length; i++) {
-    const char = text.charCodeAt(i);
-    hash = (hash << 5) - hash + char;
-    hash = hash & hash; // Convert to 32bit integer
+    const char = text.charCodeAt(i)
+    hash = (hash << 5) - hash + char
+    hash = hash & hash // Convert to 32bit integer
   }
-  return Math.abs(hash).toString(36);
+  return Math.abs(hash).toString(36)
 }
 
 /**
@@ -55,48 +69,48 @@ function generatePostId(text: string): string {
  */
 function extractPostLink(postElement: Element): string {
   // Try different methods to find the post link
-  
+
   // Method 1: Look for timestamp link (most reliable)
-  const timestampLinks = postElement.querySelectorAll('a[href*="/posts/"], a[href*="/permalink/"], a[href*="/story.php"]');
+  const timestampLinks = postElement.querySelectorAll(
+    'a[href*="/posts/"], a[href*="/permalink/"], a[href*="/story.php"]'
+  )
   for (const link of Array.from(timestampLinks)) {
-    const href = (link as HTMLAnchorElement).href;
+    const href = (link as HTMLAnchorElement).href
     if (href && !href.includes('/groups/') && !href.includes('/photo/')) {
-      return href.split('?')[0]; // Remove query params
+      return href.split('?')[0] // Remove query params
     }
   }
-  
+
   // Method 2: Look for any link with aria-label containing time
-  const timeLinks = postElement.querySelectorAll('a[aria-label*="giờ"], a[aria-label*="phút"], a[aria-label*="ngày"]');
+  const timeLinks = postElement.querySelectorAll('a[aria-label*="giờ"], a[aria-label*="phút"], a[aria-label*="ngày"]')
   if (timeLinks.length > 0) {
-    const href = (timeLinks[0] as HTMLAnchorElement).href;
-    if (href) return href.split('?')[0];
+    const href = (timeLinks[0] as HTMLAnchorElement).href
+    if (href) return href.split('?')[0]
   }
-  
+
   // Method 3: Fallback - current page URL
-  return window.location.href;
+  return window.location.href
 }
 
 function extractPostEmail(postElement: Element): string | undefined {
   // 1. Method: mailto links (reliable)
-  const mailtoLinks = postElement.querySelectorAll('a[href^="mailto:"]');
+  const mailtoLinks = postElement.querySelectorAll('a[href^="mailto:"]')
   if (mailtoLinks.length > 0) {
-    const href = (mailtoLinks[0] as HTMLAnchorElement).href;
-    return href.replace(/^mailto:/, "").split("?")[0];
+    const href = (mailtoLinks[0] as HTMLAnchorElement).href
+    return href.replace(/^mailto:/, '').split('?')[0]
   }
 
   // 2. Method: scan text content for email
-  const text = postElement.textContent;
-  if (!text) return undefined;
+  const text = postElement.textContent
+  if (!text) return undefined
 
-  const emailMatch = text.match(
-    /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/
-  );
+  const emailMatch = text.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/)
 
   if (emailMatch) {
-    return emailMatch[0];
+    return emailMatch[0]
   }
 
-  return undefined;
+  return undefined
 }
 
 /**
@@ -104,134 +118,126 @@ function extractPostEmail(postElement: Element): string | undefined {
  */
 function extractAuthor(postElement: Element): string | undefined {
   // Look for h2, h3, or strong tags that typically contain author name
-  const authorElements = postElement.querySelectorAll('h2 a, h3 a, h4 a, strong a');
+  const authorElements = postElement.querySelectorAll('h2 a, h3 a, h4 a, strong a')
   if (authorElements.length > 0) {
-    const text = (authorElements[0] as HTMLElement).innerText;
-    if (text && text.length < 100) return text; // Reasonable name length
+    const text = (authorElements[0] as HTMLElement).innerText
+    if (text && text.length < 100) return text // Reasonable name length
   }
-  return undefined;
+  return undefined
 }
 
 /**
  * Extract timestamp from post
  */
 function parseVietnameseTime(text: string): Date | undefined {
-  const now = new Date();
-  text = text.toLowerCase();
+  const now = new Date()
+  text = text.toLowerCase()
 
   // 1. "x phút trước"
-  const minutesMatch = text.match(/(\d+)\s*phút/);
+  const minutesMatch = text.match(/(\d+)\s*phút/)
   if (minutesMatch) {
-    const minutes = Number(minutesMatch[1]);
-    return new Date(now.getTime() - minutes * 60 * 1000);
+    const minutes = Number(minutesMatch[1])
+    return new Date(now.getTime() - minutes * 60 * 1000)
   }
 
   // 2. "x giờ trước"
-  const hoursMatch = text.match(/(\d+)\s*giờ/);
+  const hoursMatch = text.match(/(\d+)\s*giờ/)
   if (hoursMatch) {
-    const hours = Number(hoursMatch[1]);
-    return new Date(now.getTime() - hours * 60 * 60 * 1000);
+    const hours = Number(hoursMatch[1])
+    return new Date(now.getTime() - hours * 60 * 60 * 1000)
   }
 
   // 3. "x ngày trước"
-  const daysMatch = text.match(/(\d+)\s*ngày/);
+  const daysMatch = text.match(/(\d+)\s*ngày/)
   if (daysMatch) {
-    const days = Number(daysMatch[1]);
-    return new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
+    const days = Number(daysMatch[1])
+    return new Date(now.getTime() - days * 24 * 60 * 60 * 1000)
   }
 
   // 4. "hôm qua lúc 14:30"
-  if (text.includes("hôm qua")) {
-    const timeMatch = text.match(/(\d{1,2}):(\d{2})/);
-    const date = new Date(now);
-    date.setDate(now.getDate() - 1);
+  if (text.includes('hôm qua')) {
+    const timeMatch = text.match(/(\d{1,2}):(\d{2})/)
+    const date = new Date(now)
+    date.setDate(now.getDate() - 1)
 
     if (timeMatch) {
-      date.setHours(Number(timeMatch[1]));
-      date.setMinutes(Number(timeMatch[2]));
+      date.setHours(Number(timeMatch[1]))
+      date.setMinutes(Number(timeMatch[2]))
     } else {
-      date.setHours(0, 0, 0, 0);
+      date.setHours(0, 0, 0, 0)
     }
 
-    return date;
+    return date
   }
 
   // 5. "25 tháng 3 lúc 09:15"
-  const fullDateMatch = text.match(
-    /(\d{1,2})\s*tháng\s*(\d{1,2})(?:.*?(\d{1,2}):(\d{2}))?/
-  );
+  const fullDateMatch = text.match(/(\d{1,2})\s*tháng\s*(\d{1,2})(?:.*?(\d{1,2}):(\d{2}))?/)
 
   if (fullDateMatch) {
-    const day = Number(fullDateMatch[1]);
-    const month = Number(fullDateMatch[2]) - 1;
-    const hours = Number(fullDateMatch[3] || 0);
-    const minutes = Number(fullDateMatch[4] || 0);
+    const day = Number(fullDateMatch[1])
+    const month = Number(fullDateMatch[2]) - 1
+    const hours = Number(fullDateMatch[3] || 0)
+    const minutes = Number(fullDateMatch[4] || 0)
 
-    const year = now.getFullYear();
+    const year = now.getFullYear()
 
-    return new Date(year, month, day, hours, minutes);
+    return new Date(year, month, day, hours, minutes)
   }
 
-  return undefined;
+  return undefined
 }
 
 function extractTimestamp(postElement: Element): Date | undefined {
   const timeElements = postElement.querySelectorAll(
     '[aria-label*="giờ"], [aria-label*="phút"], [aria-label*="ngày"], abbr'
-  );
+  )
 
-  if (timeElements.length === 0) return undefined;
+  if (timeElements.length === 0) return undefined
 
-  const raw =
-    timeElements[0].getAttribute("aria-label") ||
-    (timeElements[0] as HTMLElement).innerText;
+  const raw = timeElements[0].getAttribute('aria-label') || (timeElements[0] as HTMLElement).innerText
 
-  if (!raw) return undefined;
+  if (!raw) return undefined
 
-  return parseVietnameseTime(raw);
+  return parseVietnameseTime(raw)
 }
-
-
 
 /**
  * Scan Facebook feed for posts and save to storage
  */
 async function scanFacebookPosts(): Promise<void> {
-  console.log("🔍 Starting Facebook post scan...");
+  console.log('🔍 Starting Facebook post scan...')
 
   // Find all post elements
-  const postElements = document.querySelectorAll<HTMLDivElement>('div[role="article"]');
+  const postElements = document.querySelectorAll<HTMLDivElement>('div[role="article"]')
 
-  console.log(`📊 Total posts found: ${postElements.length}`);
+  console.log(`📊 Total posts found: ${postElements.length}`)
 
   if (postElements.length === 0) {
-    console.log("⚠️ No posts found. Make sure you're on the Facebook feed.");
-    return;
+    console.log("⚠️ No posts found. Make sure you're on the Facebook feed.")
+    return
   }
 
-  const newPosts: Post[] = [];
-  let totalMatchingPosts = 0;
+  const newPosts: Post[] = []
+  let totalMatchingPosts = 0
 
   // Process each post
   postElements.forEach((postElement) => {
-    const postText = postElement.innerText;
-    const lowerCaseText = postText.toLowerCase();
+    const postText = postElement.innerText
+    const lowerCaseText = postText.toLowerCase()
 
     // Check for keywords
-    const foundKeywords = KEYWORDS.filter((keyword) =>
-      lowerCaseText.includes(keyword)
-    );
+    const foundKeywords = KEYWORDS.filter((keyword) => lowerCaseText.includes(keyword))
 
     if (foundKeywords.length > 0) {
-      totalMatchingPosts++;
-      const postId = generatePostId(postText);
-      
+      totalMatchingPosts++
+      const postId = generatePostId(postText)
+
       // Skip if already processed
       if (processedPosts.has(postId)) {
-        return;
+        return
       }
-      
-      processedPosts.add(postId);
+
+      processedPosts.add(postId)
 
       const post: Post = {
         id: postId,
@@ -239,44 +245,46 @@ async function scanFacebookPosts(): Promise<void> {
         link: extractPostLink(postElement),
         author: extractAuthor(postElement),
         email: extractPostEmail(postElement),
-        createdAt: extractTimestamp(postElement) ?? new Date(),
+        createdAt: extractTimestamp(postElement)?.toISOString() || new Date().toISOString(),
         updatedAt: new Date(),
-        keywords: foundKeywords,
-      };
+        keywords: foundKeywords
+      }
 
-      newPosts.push(post);
+      newPosts.push(post)
     }
-  });
+  })
 
   // Update auto-scroll state
   if (newPosts.length === 0 && autoScrollState.isRunning) {
-    autoScrollState.consecutiveNoNewPosts++;
+    autoScrollState.consecutiveNoNewPosts++
   } else if (newPosts.length > 0) {
-    autoScrollState.consecutiveNoNewPosts = 0;
+    autoScrollState.consecutiveNoNewPosts = 0
   }
 
   if (newPosts.length > 0) {
-    await savePosts(newPosts);
-    autoScrollState.totalPostsScanned += newPosts.length;
-    console.log(`✅ Saved ${newPosts.length} new posts with keywords`);
-    console.log(`📈 Total unique posts scanned: ${autoScrollState.totalPostsScanned}`);
-    
+    await savePosts(newPosts)
+    autoScrollState.totalPostsScanned += newPosts.length
+    console.log(`✅ Saved ${newPosts.length} new posts with keywords`)
+    console.log(`📈 Total unique posts scanned: ${autoScrollState.totalPostsScanned}`)
+
     // Update overlay if running
     if (overlay && autoScrollState.isRunning) {
-      const totalPosts = postElements.length;
-      overlay.updateStats(totalPosts, autoScrollState.totalPostsScanned, autoScrollState.scrollCount);
+      const totalPosts = postElements.length
+      overlay.updateStats(totalPosts, autoScrollState.totalPostsScanned, autoScrollState.scrollCount)
     }
   } else {
-    console.log(`ℹ️ No new posts found with keywords (${totalMatchingPosts} matching posts already processed)`);
-    
+    console.log(`ℹ️ No new posts found with keywords (${totalMatchingPosts} matching posts already processed)`)
+
     // Update overlay even if no new posts
     if (overlay && autoScrollState.isRunning) {
-      const totalPosts = postElements.length;
-      overlay.updateStats(totalPosts, autoScrollState.totalPostsScanned, autoScrollState.scrollCount);
+      const totalPosts = postElements.length
+      overlay.updateStats(totalPosts, autoScrollState.totalPostsScanned, autoScrollState.scrollCount)
     }
   }
 
-  console.log("✨ Scan complete!");
+  emitProgress()
+
+  console.log('✨ Scan complete!')
 }
 
 /**
@@ -285,36 +293,36 @@ async function scanFacebookPosts(): Promise<void> {
 async function savePosts(newPosts: Post[]): Promise<void> {
   try {
     // Get existing posts
-    const result = await chrome.storage.local.get(["posts"]);
-    const existingPosts: Post[] = (result.posts as Post[]) || [];
+    const result = await chrome.storage.local.get(['posts'])
+    const existingPosts: Post[] = (result.posts as Post[]) || []
 
     // Combine and deduplicate
-    const postMap = new Map<string, Post>();
-    
+    const postMap = new Map<string, Post>()
+
     // Add existing posts
     existingPosts.forEach((post) => {
-      postMap.set(post.id, post);
-    });
-    
+      postMap.set(post.id, post)
+    })
+
     // Add new posts (will overwrite if ID exists)
     newPosts.forEach((post) => {
-      postMap.set(post.id, post);
-    });
+      postMap.set(post.id, post)
+    })
 
-    const allPosts = Array.from(postMap.values());
+    const allPosts = Array.from(postMap.values())
 
     // Save to storage
-    await chrome.storage.local.set({ posts: allPosts });
+    await chrome.storage.local.set({ posts: allPosts })
 
     // Notify background script
     chrome.runtime.sendMessage({
-      type: "POSTS_UPDATED",
-      count: allPosts.length,
-    });
+      type: 'POSTS_UPDATED',
+      count: allPosts.length
+    })
 
-    console.log(`💾 Total posts in storage: ${allPosts.length}`);
+    console.log(`💾 Total posts in storage: ${allPosts.length}`)
   } catch (error) {
-    console.error("Error saving posts:", error);
+    console.error('Error saving posts:', error)
   }
 }
 
@@ -323,202 +331,210 @@ async function savePosts(newPosts: Post[]): Promise<void> {
  */
 async function autoScroll(): Promise<void> {
   if (!AUTO_SCROLL_CONFIG.enabled) {
-    console.log("⏸️ Auto-scroll is disabled");
-    return;
+    console.log('⏸️ Auto-scroll is disabled')
+    return
   }
 
   if (autoScrollState.isRunning) {
-    console.log("🔄 Auto-scroll already running");
-    return;
+    console.log('🔄 Auto-scroll already running')
+    return
   }
 
   // Create and show overlay
-  overlay = new ScannerOverlay();
-  overlay.show();
-  overlay.updateProgress(0, AUTO_SCROLL_CONFIG.maxScrolls);
+  overlay = new ScannerOverlay()
+  overlay.show()
+  overlay.updateProgress(0, AUTO_SCROLL_CONFIG.maxScrolls)
 
   // Setup overlay callbacks
   overlay.onPause(() => {
-    autoScrollState.isPaused = !autoScrollState.isPaused;
+    autoScrollState.isPaused = !autoScrollState.isPaused
     if (autoScrollState.isPaused) {
-      console.log("⏸️ Auto-scroll paused by user");
+      console.log('⏸️ Auto-scroll paused by user')
     } else {
-      console.log("▶️ Auto-scroll resumed by user");
+      console.log('▶️ Auto-scroll resumed by user')
     }
-  });
+  })
 
   overlay.onStop(() => {
-    autoScrollState.isStopped = true;
-    console.log("🛑 Auto-scroll stopped by user");
-  });
+    autoScrollState.isStopped = true
+    console.log('🛑 Auto-scroll stopped by user')
+  })
 
-  autoScrollState.isRunning = true;
-  autoScrollState.scrollCount = 0;
-  autoScrollState.consecutiveNoNewPosts = 0;
-  autoScrollState.totalPostsScanned = processedPosts.size;
-  autoScrollState.isPaused = false;
-  autoScrollState.isStopped = false;
+  autoScrollState.isRunning = true
+  autoScrollState.scrollCount = 0
+  autoScrollState.consecutiveNoNewPosts = 0
+  autoScrollState.totalPostsScanned = processedPosts.size
+  autoScrollState.isPaused = false
+  autoScrollState.isStopped = false
 
-  console.log("🚀 Starting auto-scroll...");
-  console.log(`⚙️ Config: Max ${AUTO_SCROLL_CONFIG.maxScrolls} scrolls, ${AUTO_SCROLL_CONFIG.scrollInterval}ms interval`);
+  console.log('🚀 Starting auto-scroll...')
+  console.log(
+    `⚙️ Config: Max ${AUTO_SCROLL_CONFIG.maxScrolls} scrolls, ${AUTO_SCROLL_CONFIG.scrollInterval}ms interval`
+  )
 
   const scrollInterval = setInterval(async () => {
     // Check if user stopped
     if (autoScrollState.isStopped) {
-      clearInterval(scrollInterval);
-      autoScrollState.isRunning = false;
-      console.log("🛑 Auto-scroll stopped by user");
-      return;
+      clearInterval(scrollInterval)
+      autoScrollState.isRunning = false
+      console.log('🛑 Auto-scroll stopped by user')
+      return
     }
 
     // Check if paused
     if (autoScrollState.isPaused) {
-      console.log("⏸️ Auto-scroll paused, waiting...");
-      return;
+      console.log('⏸️ Auto-scroll paused, waiting...')
+      return
     }
 
     // Check stop conditions
     if (autoScrollState.scrollCount >= AUTO_SCROLL_CONFIG.maxScrolls) {
-      clearInterval(scrollInterval);
-      autoScrollState.isRunning = false;
-      const totalPosts = document.querySelectorAll('div[role="article"]').length;
-      console.log(`🏁 Auto-scroll completed: Reached max scrolls (${AUTO_SCROLL_CONFIG.maxScrolls})`);
-      console.log(`✅ Total posts scanned: ${autoScrollState.totalPostsScanned}`);
-      overlay?.complete(totalPosts, autoScrollState.totalPostsScanned);
-      return;
+      clearInterval(scrollInterval)
+      autoScrollState.isRunning = false
+      const totalPosts = document.querySelectorAll('div[role="article"]').length
+      console.log(`🏁 Auto-scroll completed: Reached max scrolls (${AUTO_SCROLL_CONFIG.maxScrolls})`)
+      console.log(`✅ Total posts scanned: ${autoScrollState.totalPostsScanned}`)
+      overlay?.complete(totalPosts, autoScrollState.totalPostsScanned)
+      return
     }
 
     if (autoScrollState.consecutiveNoNewPosts >= AUTO_SCROLL_CONFIG.stopIfNoNewPosts) {
-      clearInterval(scrollInterval);
-      autoScrollState.isRunning = false;
-      const totalPosts = document.querySelectorAll('div[role="article"]').length;
-      console.log(`🏁 Auto-scroll stopped: No new posts after ${AUTO_SCROLL_CONFIG.stopIfNoNewPosts} scrolls`);
-      console.log(`✅ Total posts scanned: ${autoScrollState.totalPostsScanned}`);
-      overlay?.complete(totalPosts, autoScrollState.totalPostsScanned);
-      return;
+      clearInterval(scrollInterval)
+      autoScrollState.isRunning = false
+      const totalPosts = document.querySelectorAll('div[role="article"]').length
+      console.log(`🏁 Auto-scroll stopped: No new posts after ${AUTO_SCROLL_CONFIG.stopIfNoNewPosts} scrolls`)
+      console.log(`✅ Total posts scanned: ${autoScrollState.totalPostsScanned}`)
+      overlay?.complete(totalPosts, autoScrollState.totalPostsScanned)
+      return
     }
 
     // Check if reached bottom
-    const scrollHeight = document.documentElement.scrollHeight;
-    const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
-    const clientHeight = document.documentElement.clientHeight;
+    const scrollHeight = document.documentElement.scrollHeight
+    const scrollTop = window.pageYOffset || document.documentElement.scrollTop
+    const clientHeight = document.documentElement.clientHeight
 
     if (scrollTop + clientHeight >= scrollHeight - 100) {
-      clearInterval(scrollInterval);
-      autoScrollState.isRunning = false;
-      const totalPosts = document.querySelectorAll('div[role="article"]').length;
-      console.log(`🏁 Auto-scroll completed: Reached bottom of page`);
-      console.log(`✅ Total posts scanned: ${autoScrollState.totalPostsScanned}`);
-      overlay?.complete(totalPosts, autoScrollState.totalPostsScanned);
-      return;
+      clearInterval(scrollInterval)
+      autoScrollState.isRunning = false
+      const totalPosts = document.querySelectorAll('div[role="article"]').length
+      console.log(`🏁 Auto-scroll completed: Reached bottom of page`)
+      console.log(`✅ Total posts scanned: ${autoScrollState.totalPostsScanned}`)
+      overlay?.complete(totalPosts, autoScrollState.totalPostsScanned)
+      return
     }
 
     // Scroll down
-    autoScrollState.scrollCount++;
+    autoScrollState.scrollCount++
     window.scrollBy({
       top: AUTO_SCROLL_CONFIG.scrollDistance,
-      behavior: "smooth",
-    });
+      behavior: 'smooth'
+    })
 
-    console.log(`📜 Auto-scroll ${autoScrollState.scrollCount}/${AUTO_SCROLL_CONFIG.maxScrolls} - Scrolling...`);
+    console.log(`📜 Auto-scroll ${autoScrollState.scrollCount}/${AUTO_SCROLL_CONFIG.maxScrolls} - Scrolling...`)
 
     // Update overlay progress
-    const totalPosts = document.querySelectorAll('div[role="article"]').length;
-    overlay?.updateProgress(autoScrollState.scrollCount, AUTO_SCROLL_CONFIG.maxScrolls);
-    overlay?.updateStats(totalPosts, autoScrollState.totalPostsScanned, autoScrollState.scrollCount);
+    const totalPosts = document.querySelectorAll('div[role="article"]').length
+    overlay?.updateProgress(autoScrollState.scrollCount, AUTO_SCROLL_CONFIG.maxScrolls)
+    overlay?.updateStats(totalPosts, autoScrollState.totalPostsScanned, autoScrollState.scrollCount)
 
     // Wait a bit for posts to load, then scan
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    await scanFacebookPosts();
-  }, AUTO_SCROLL_CONFIG.scrollInterval);
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    await scanFacebookPosts()
+  }, AUTO_SCROLL_CONFIG.scrollInterval)
 }
 
 /**
- * Setup MutationObserver to detect new posts
+ * ENTRY POINT CONTROLLED BY BACKGROUND
+ * KHÔNG auto chạy nữa
  */
-function setupMutationObserver(): void {
-  const feedContainer = document.querySelector('div[role="feed"]');
-  
-  if (!feedContainer) {
-    console.log("⚠️ Feed container not found, will retry...");
-    // Retry after a delay
-    setTimeout(setupMutationObserver, 2000);
-    return;
-  }
 
-  console.log("👀 Setting up MutationObserver...");
+let isScanning = false
+let stopRequested = false
+let lastProgress = 0
+let lastEmit = 0
+const EMIT_INTERVAL = 500 // ms
 
-  const observer = new MutationObserver((mutations) => {
-    // Check if new article elements were added
-    const hasNewPosts = mutations.some((mutation) => {
-      return Array.from(mutation.addedNodes).some((node) => {
-        if (node.nodeType === Node.ELEMENT_NODE) {
-          const element = node as Element;
-          return (
-            element.matches('div[role="article"]') ||
-            element.querySelector('div[role="article"]')
-          );
-        }
-        return false;
-      });
-    });
+function emitProgress() {
+  const totalPosts = document.querySelectorAll('div[role="article"]').length
 
-    if (hasNewPosts && !autoScrollState.isRunning) {
-      console.log("🔔 New posts detected, scanning...");
-      scanFacebookPosts();
+  chrome.runtime.sendMessage({
+    type: 'SCAN_PROGRESS',
+    payload: {
+      progress: Math.round((autoScrollState.scrollCount / AUTO_SCROLL_CONFIG.maxScrolls) * 100),
+      total: totalPosts,
+      matched: autoScrollState.totalPostsScanned,
+      scrolls: autoScrollState.scrollCount
     }
-  });
-
-  observer.observe(feedContainer, {
-    childList: true,
-    subtree: true,
-  });
-
-  console.log("✅ MutationObserver active");
+  })
 }
 
-// Initialize when page loads
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initializeScanner);
-} else {
-  initializeScanner();
-}
+/**
+ * Main scan flow (controlled externally)
+ */
+async function runScanFlow() {
+  if (isScanning) return
 
-async function initializeScanner(): Promise<void> {
-  console.log("🎯 Facebook Post Scanner initialized!");
-  console.log(`🔍 Searching for keywords: [${KEYWORDS.join(", ")}]`);
+  isScanning = true
+  autoScrollState.isStopped = false
 
-  // Initial scan
-  await scanFacebookPosts();
+  chrome.runtime.sendMessage({ type: 'SCAN_STARTED' })
 
-  // Setup observer for new posts
-  setupMutationObserver();
+  try {
+    // scan lần đầu
+    await scanFacebookPosts()
 
-  // Start auto-scroll after initial scan
-  if (AUTO_SCROLL_CONFIG.enabled) {
-    // Wait a bit before starting auto-scroll
-    setTimeout(() => {
-      autoScroll();
-    }, 3000);
+    if (AUTO_SCROLL_CONFIG.enabled) {
+      await autoScroll()
+    } else {
+      chrome.runtime.sendMessage({ type: 'SCAN_DONE' })
+    }
+  } catch (err) {
+    chrome.runtime.sendMessage({
+      type: 'SCAN_ERROR',
+      payload: String(err)
+    })
+  } finally {
+    isScanning = false
   }
 }
+
+/**
+ * LISTEN COMMAND FROM BACKGROUND
+ */
+chrome.runtime.onMessage.addListener((message: ScanMessage, sender, sendResponse) => {
+  switch (message.type) {
+    case 'START_SCAN':
+      runScanFlow()
+      sendResponse?.({ success: true })
+      break
+    case 'STOP_SCAN':
+      stopRequested = true
+      autoScrollState.isStopped = true
+      isScanning = false
+      sendResponse?.({ success: true })
+      break
+    default:
+      break
+  }
+  return true
+})
 
 // Manual scroll detection (backup)
-let scrollTimeout: number;
-window.addEventListener("scroll", () => {
-  if (autoScrollState.isRunning) return; // Skip if auto-scrolling
+let scrollTimeout: number
+window.addEventListener('scroll', () => {
+  if (autoScrollState.isRunning) return // Skip if auto-scrolling
 
-  clearTimeout(scrollTimeout);
+  clearTimeout(scrollTimeout)
   scrollTimeout = window.setTimeout(() => {
-    console.log("\n🔄 Manual scroll detected, re-scanning...");
-    scanFacebookPosts();
-  }, 2000);
-});
+    console.log('\n🔄 Manual scroll detected, re-scanning...')
+    scanFacebookPosts()
+  }, 2000)
+})
 
 // Also scan when tab becomes visible (user switches back)
-document.addEventListener("visibilitychange", () => {
+document.addEventListener('visibilitychange', () => {
   if (!document.hidden) {
-    console.log("\n👁️ Tab visible, re-scanning...");
-    scanFacebookPosts();
+    console.log('\n👁️ Tab visible, re-scanning...')
+    scanFacebookPosts()
   }
-});
+})

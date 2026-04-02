@@ -20,10 +20,26 @@ const mainRoutes: RouteObject = {
           element: <Home />
         }
       }
+    },
+    {
+      path: 'agent',
+      lazy: async () => {
+        const { default: Agent } = await import('../views/agent/page')
+        return {
+          element: <Agent />
+        }
+      }
+    },
+    {
+      path: 'drafts',
+      lazy: async () => {
+        const { default: Drafts } = await import('../views/drafts/page')
+        return {
+          element: <Drafts />
+        }
+      }
     }
   ]
 }
-  
-
 
 export default mainRoutes

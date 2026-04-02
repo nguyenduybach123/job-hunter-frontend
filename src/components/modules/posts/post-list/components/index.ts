@@ -1,0 +1,1 @@
+export {default as PostItemCard} from './post-item-card'

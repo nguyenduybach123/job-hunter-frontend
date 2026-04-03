@@ -14,7 +14,6 @@ import {
   Briefcase,
   Mail,
   CheckCircle2,
-  AlertCircle,
   Sparkles,
   Search,
 } from 'lucide-react'
@@ -22,7 +21,14 @@ import axios from 'axios'
 import baseConfig from '@/configs/base'
 import { toast } from 'sonner'
 
-const DEMO_USER_ID = 'demo-user-id' // Will be replaced after seeding
+/**
+ * DEMO_USER_ID phải khớp với user.id được seed trong DB (prisma/seed.ts).
+ * Seed script tạo: prisma.user.upsert({ where: { id: 'demo-user-id' }, ... })
+ *
+ * Để dùng userId động (production): sau upload CV thành công, gọi:
+ *   setUserId(res.data.data.userId) — nếu CV API trả về userId trong response.
+ */
+const DEMO_USER_ID = 'demo-user-id' // Matches seed: prisma/seed.ts → id = 'demo-user-id'
 
 interface Message {
   role: 'user' | 'assistant' | 'system'
@@ -52,7 +58,10 @@ const AgentPage = () => {
   const [isLoading, setIsLoading] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const [cvData, setCvData] = useState<CvData | null>(null)
-  const [userId, setUserId] = useState(DEMO_USER_ID)
+  // For demo: userId is fixed to match seed data. For production: update from auth/login.
+  // To use dynamic userId: replace useState below with: const [userId, setUserId] = useState(DEMO_USER_ID)
+  // then call setUserId(res.data.data.userId) after successful CV upload.
+  const [userId] = useState(DEMO_USER_ID)
   const messagesEndRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
 

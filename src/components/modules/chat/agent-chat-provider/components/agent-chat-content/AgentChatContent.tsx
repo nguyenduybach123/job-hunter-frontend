@@ -39,7 +39,11 @@ const AgentChatContent: FC<Props> = (props) => {
   }, [messages, currentAssistantMessage, streamingEvents])
 
   return (
-    <div ref={contentRef} className={cn('relative', !hasContent && 'hidden', className)} {...restProps}>
+    <div
+      ref={contentRef}
+      className={cn('relative container mx-auto max-w-64 flex-1 md:max-w-187', !hasContent && 'hidden', className)}
+      {...restProps}
+    >
       {children(messages)}
       <AnimatePresence mode='wait'>
         {hasEndOfContent && (

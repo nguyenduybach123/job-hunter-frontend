@@ -44,8 +44,8 @@ const SearchBarSection = () => {
   const [hoveredMode, setHoveredMode] = useState<Mode | null>(null)
 
   // Agent chat context
-  const { agentStream, hasContent } = useAgentChatProvider()
-  const { messages, status, currentAssistantMessage, streamingEvents, sendMessage } = agentStream
+  const { agentStream } = useAgentChatProvider()
+  const { status, sendMessage } = agentStream
 
   const buttonRefs = useRef<{ [key in Mode]?: HTMLButtonElement }>({})
   // Mutations
@@ -77,7 +77,7 @@ const SearchBarSection = () => {
   }
 
   return (
-    <div className='relative mx-auto mt-6 w-full max-w-4xl'>
+    <div className='relative mt-6 w-full'>
       <div
         className={`animate-in fade-in slide-in-from-bottom-4 border-2 bg-white shadow-[0_4px_20px_rgb(0,0,0,0.03)] transition-all duration-500 hover:shadow-[0_4px_30px_rgb(0,0,0,0.06)] ${
           isFocused ? 'border--500/50 ring--500/20 ring-1' : 'border--500/20 hover:border--500/30'

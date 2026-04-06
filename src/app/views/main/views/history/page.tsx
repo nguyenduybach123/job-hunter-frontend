@@ -7,7 +7,7 @@ import { AgentChat } from '@/components/modules/chat'
 
 const Home = () => {
   return (
-    <div className='space-y-8'>
+    <div className='h-screen space-y-8'>
       <LightRays />
       <AgentChat>
         <AgentChat.Header>

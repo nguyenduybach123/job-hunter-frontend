@@ -6,9 +6,17 @@
  * OpenAPI spec version: 1.0
  */
 
+export * from './agentControllerChatBody';
+export * from './agentControllerChatBodyMessagesItem';
+export * from './agentControllerChatBodyMessagesItemRole';
 export * from './createPostDto';
 export * from './createPostsBatchDto';
+export * from './cvControllerUploadCvBody';
+export * from './emailControllerGetDraftsParams';
 export * from './emailControllerSendBulkEmailsBody';
+export * from './emailControllerUpdateDraftBody';
+export * from './jobControllerGetMatchingJobsParams';
 export * from './postsControllerFindAllParams';
 export * from './postsControllerGetUnprocessedParams';
+export * from './quickInputCvDto';
 export * from './sendEmailDto';

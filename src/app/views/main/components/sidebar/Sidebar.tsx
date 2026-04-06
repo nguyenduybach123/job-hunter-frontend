@@ -1,5 +1,5 @@
-import { FC, useState } from "react"
-import { Button } from "@/components/ui/button"
+import { FC, useState } from 'react'
+import { Button } from '@/components/ui/button'
 import {
   Clock,
   Compass,
@@ -21,39 +21,41 @@ import {
   MoreVertical,
   Calendar,
   Mail,
-} from "lucide-react"
-import { ScrollArea } from "@/components/ui/scroll-area"
-import Image from "@/components/ui/image"
+  ChartColumnBigIcon,
+  HistoryIcon,
+  MailIcon
+} from 'lucide-react'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import Image from '@/components/ui/image'
+import { useNavigate } from 'react-router'
 
 const historyItems = [
-  "How to build a modern web app",
-  "Best practices for React hooks",
-  "Understanding TypeScript generics",
-  "Next.js 15 new features",
-  "Tailwind CSS design patterns",
-  "API integration strategies",
-  "Database optimization tips",
-  "Authentication implementation guide",
-  "State management solutions",
-  "Performance optimization techniques",
-  "Responsive design approaches",
-  "SEO best practices 2026",
-  "Component composition patterns",
-  "Error handling in async code",
-  "Testing strategies for frontend",
-  "Deployment workflows explained",
-  "Git branching strategies",
-  "Code review best practices",
-  "Documentation writing tips",
-  "Debugging techniques advanced",
+  'How to build a modern web app',
+  'Best practices for React hooks',
+  'Understanding TypeScript generics',
+  'Next.js 15 new features',
+  'Tailwind CSS design patterns',
+  'API integration strategies',
+  'Database optimization tips',
+  'Authentication implementation guide',
+  'State management solutions',
+  'Performance optimization techniques',
+  'Responsive design approaches',
+  'SEO best practices 2026',
+  'Component composition patterns',
+  'Error handling in async code',
+  'Testing strategies for frontend',
+  'Deployment workflows explained',
+  'Git branching strategies',
+  'Code review best practices',
+  'Documentation writing tips',
+  'Debugging techniques advanced'
 ]
 
 const Sidebar: FC = () => {
   const [openPanel, setOpenPanel] = useState<string | null>(null)
   const [pinnedPanel, setPinnedPanel] = useState<string | null>(null)
-  const [showUpgradeModal, setShowUpgradeModal] = useState(false)
-  const [showAccountMenu, setShowAccountMenu] = useState(false)
-  const [mobileOpen, setMobileOpen] = useState(false)
+  const navigate = useNavigate()
 
   const handlePanelChange = (panel: string) => {
     setOpenPanel(panel)
@@ -69,11 +71,12 @@ const Sidebar: FC = () => {
     }
   }
 
+  const isExpandPanel = openPanel && openPanel !== 'mail' && openPanel !== 'statistic' && openPanel !== 'history'
 
   return (
-        <div
-      className={`relative flex border-r border-border bg-background py-4 transition-all duration-300 ease-in-out z-50 h-full ${
-        openPanel ? "w-[280px]" : "w-16"
+    <div
+      className={`border-border bg-background relative z-50 flex h-screen border-r py-4 transition-all duration-300 ease-in-out ${
+        isExpandPanel ? 'w-[280px]' : 'w-16'
       }`}
       onMouseLeave={() => {
         if (!pinnedPanel) {
@@ -81,108 +84,104 @@ const Sidebar: FC = () => {
         }
       }}
     >
-      <div className="flex flex-col h-full w-16 shrink-0 items-center">
+      <div className='flex h-full w-16 shrink-0 flex-col items-center'>
         {/* Logo */}
-        <div className="flex h-8 w-8 items-center justify-center mb-8">
-            <Image src="/logo.png" alt="Logo" className="object-contain size-36" />
+        <div className='mb-8 flex h-8 w-8 items-center justify-center'>
+          <Image src='/logo.png' alt='Logo' className='size-36 object-contain' />
         </div>
 
-        <Button
-          variant="ghost"
-          className="mb-8 h-10 w-10 shrink-0 text-muted-foreground hover:text-foreground hover:bg-accent rounded-full bg-muted/50"
-        >
-          <Plus className="h-5 w-5 shrink-0" />
-        </Button>
-
-        <nav className="flex flex-1 flex-col gap-1">
-          <div className="relative mb-2">
+        <nav className='flex flex-1 flex-col gap-1'>
+          <div className='relative mb-2'>
             <Button
-              variant="ghost"
-              onMouseEnter={() => handlePanelChange("history")}
-              className={`h-10 w-10 shrink-0 mx-auto transition-colors ${
-                openPanel === "history"
-                  ? "text-foreground bg-accent"
-                  : "text-muted-foreground hover:text-foreground hover:bg-accent"
+              variant='ghost'
+              onClick={() => navigate('')}
+              onMouseEnter={() => handlePanelChange('statistic')}
+              className={`mx-auto h-10 w-10 shrink-0 transition-colors ${
+                openPanel === 'statistic'
+                  ? 'text-foreground bg-accent'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-accent'
               }`}
             >
-              <Clock className="h-5 w-5" />
+              <ChartColumnBigIcon className='h-5 w-5' />
             </Button>
-            <div className="text-[9px] text-muted-foreground text-center mt-1 font-medium">History</div>
+            <div className='text-muted-foreground mt-1 text-center text-[9px] font-medium'>Statistic</div>
           </div>
 
-          <div className="relative mb-2">
+          <div className='relative mb-2'>
             <Button
-              variant="ghost"
-              onMouseEnter={() => handlePanelChange("discover")}
-              className={`h-10 w-10 shrink-0 mx-auto transition-colors ${
-                openPanel === "discover"
-                  ? "text-foreground bg-accent"
-                  : "text-muted-foreground hover:text-foreground hover:bg-accent"
+              variant='ghost'
+              onClick={() => navigate('history')}
+              onMouseEnter={() => handlePanelChange('history')}
+              className={`mx-auto h-10 w-10 shrink-0 transition-colors ${
+                openPanel === 'history'
+                  ? 'text-foreground bg-accent'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-accent'
               }`}
             >
-              <Compass className="h-5 w-5" />
+              <HistoryIcon className='h-5 w-5' />
             </Button>
-            <div className="text-[9px] text-muted-foreground text-center mt-1 font-medium">Discover</div>
+            <div className='text-muted-foreground mt-1 text-center text-[9px] font-medium'>History</div>
           </div>
 
-          <div className="relative mb-2">
+          <div className='relative mb-2'>
             <Button
-              variant="ghost"
-              onMouseEnter={() => handlePanelChange("spaces")}
-              className={`h-10 w-10 shrink-0 mx-auto transition-colors ${
-                openPanel === "spaces"
-                  ? "text-foreground bg-accent"
-                  : "text-muted-foreground hover:text-foreground hover:bg-accent"
+              variant='ghost'
+              onClick={() => navigate('/mail')}
+              onMouseEnter={() => handlePanelChange('mail')}
+              className={`mx-auto h-10 w-10 shrink-0 transition-colors ${
+                openPanel === 'mail'
+                  ? 'text-foreground bg-accent'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-accent'
               }`}
             >
-              <Grid3x3 className="h-5 w-5" />
+              <MailIcon className='h-5 w-5' />
             </Button>
-            <div className="text-[9px] text-muted-foreground text-center mt-1 font-medium">Spaces</div>
+            <div className='text-muted-foreground mt-1 text-center text-[9px] font-medium'>Mail</div>
           </div>
-
-          <div className="relative mb-2">
+          {/* 
+          <div className='relative mb-2'>
             <Button
-              variant="ghost"
-              onMouseEnter={() => handlePanelChange("finance")}
-              className={`h-10 w-10 shrink-0 mx-auto transition-colors ${
-                openPanel === "finance"
-                  ? "text-foreground bg-accent"
-                  : "text-muted-foreground hover:text-foreground hover:bg-accent"
+              variant='ghost'
+              onMouseEnter={() => handlePanelChange('finance')}
+              className={`mx-auto h-10 w-10 shrink-0 transition-colors ${
+                openPanel === 'finance'
+                  ? 'text-foreground bg-accent'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-accent'
               }`}
             >
-              <TrendingUp className="h-5 w-5" />
+              <TrendingUp className='h-5 w-5' />
             </Button>
-            <div className="text-[9px] text-muted-foreground text-center mt-1 font-medium">Finance</div>
+            <div className='text-muted-foreground mt-1 text-center text-[9px] font-medium'>Finance</div>
           </div>
 
-          <div className="relative mb-2">
+          <div className='relative mb-2'>
             <Button
-              variant="ghost"
-              onMouseEnter={() => handlePanelChange("more")}
-              className={`h-10 w-10 shrink-0 mx-auto transition-colors ${
-                openPanel === "more"
-                  ? "text-foreground bg-accent"
-                  : "text-muted-foreground hover:text-foreground hover:bg-accent"
+              variant='ghost'
+              onMouseEnter={() => handlePanelChange('more')}
+              className={`mx-auto h-10 w-10 shrink-0 transition-colors ${
+                openPanel === 'more'
+                  ? 'text-foreground bg-accent'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-accent'
               }`}
             >
-              <MoreHorizontal className="h-5 w-5" />
+              <MoreHorizontal className='h-5 w-5' />
             </Button>
-            <div className="text-[9px] text-muted-foreground text-center mt-1 font-medium">More</div>
+            <div className='text-muted-foreground mt-1 text-center text-[9px] font-medium'>More</div>
           </div>
 
-          <div className="relative mb-2">
+          <div className='relative mb-2'>
             <Button
-              variant="ghost"
-              onMouseEnter={() => handlePanelChange("notifications")}
+              variant='ghost'
+              onMouseEnter={() => handlePanelChange('notifications')}
               className={`h-10 w-10 shrink-0 transition-colors ${
-                openPanel === "notifications"
-                  ? "text-foreground bg-accent"
-                  : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                openPanel === 'notifications'
+                  ? 'text-foreground bg-accent'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-accent'
               }`}
             >
-              <Bell className="h-5 w-5 shrink-0" />
+              <Bell className='h-5 w-5 shrink-0' />
             </Button>
-          </div>
+          </div> */}
         </nav>
 
         {/* <div className="flex flex-col gap-1 pt-4 items-center">
@@ -219,249 +218,243 @@ const Sidebar: FC = () => {
         </div> */}
       </div>
 
-      {openPanel && (
-        <div key={openPanel} className="w-[216px] bg-background border-r border-border">
-          {openPanel === "history" && (
-            <div className="flex flex-col h-full animate-in fade-in duration-300">
-              <div className="flex items-center justify-between px-3 py-2.5">
-                <h2 className="text-sm font-semibold">History</h2>
+      {isExpandPanel && (
+        <div key={openPanel} className='bg-background border-border w-[216px] border-r'>
+          {openPanel === 'history' && (
+            <div className='animate-in fade-in flex h-full flex-col duration-300'>
+              <div className='flex items-center justify-between px-3 py-2.5'>
+                <h2 className='text-sm font-semibold'>History</h2>
                 <Button
-                  variant="ghost"
-                  size="icon"
-                  className={`h-6 w-6 transition-colors ${pinnedPanel === "history" ? "text-primary" : ""}`}
-                  onClick={() => handlePinToggle("history")}
+                  variant='ghost'
+                  size='icon'
+                  className={`h-6 w-6 transition-colors ${pinnedPanel === 'history' ? 'text-primary' : ''}`}
+                  onClick={() => handlePinToggle('history')}
                 >
-                  <Pin
-                    className={`h-3.5 w-3.5 transition-transform ${pinnedPanel === "history" ? "rotate-45" : ""}`}
-                  />
+                  <Pin className={`h-3.5 w-3.5 transition-transform ${pinnedPanel === 'history' ? 'rotate-45' : ''}`} />
                 </Button>
               </div>
-              <div className="px-3 py-1.5">
-                <h3 className="text-[11px] font-medium text-muted-foreground">Recent</h3>
+              <div className='px-3 py-1.5'>
+                <h3 className='text-muted-foreground text-[11px] font-medium'>Recent</h3>
               </div>
-              <ScrollArea className="flex-1 px-1.5">
-                <div className="space-y-0 pb-2">
+              <ScrollArea className='flex-1 px-1.5'>
+                <div className='space-y-0 px-2 pb-2'>
                   {historyItems.map((item, index) => (
                     <button
                       key={index}
-                      className="group w-full text-left px-2 py-1.5 text-[13px] leading-tight text-foreground hover:bg-accent rounded transition-all duration-200 relative"
+                      className='group text-foreground hover:bg-accent relative w-full rounded px-2 py-1.5 text-left text-[13px] leading-tight transition-all duration-200'
                     >
-                      <span className="block truncate pr-4">{item}</span>
-                      <span className="absolute right-2 top-1.5 bottom-1.5 w-8 bg-gradient-to-l from-background via-background to-transparent group-hover:from-accent group-hover:via-accent pointer-events-none transition-colors duration-200" />
+                      <span className='block truncate pr-4'>{item}</span>
+                      <span className='from-background via-background group-hover:from-accent group-hover:via-accent pointer-events-none absolute top-1.5 right-2 bottom-1.5 w-8 bg-gradient-to-l to-transparent transition-colors duration-200' />
                     </button>
                   ))}
                 </div>
               </ScrollArea>
-              <div className="px-3 py-2">
-                <button className="text-xs text-primary hover:underline">View All</button>
+              <div className='px-3 py-2'>
+                <button className='text-primary text-xs hover:underline'>View All</button>
               </div>
             </div>
           )}
 
-          {openPanel === "discover" && (
-            <div className="flex flex-col h-full animate-in fade-in duration-300">
-              <div className="flex items-center justify-between px-3 py-2.5">
-                <h2 className="text-sm font-semibold">Discover</h2>
+          {openPanel === 'discover' && (
+            <div className='animate-in fade-in flex h-full flex-col duration-300'>
+              <div className='flex items-center justify-between px-3 py-2.5'>
+                <h2 className='text-sm font-semibold'>Discover</h2>
                 <Button
-                  variant="ghost"
-                  size="icon"
-                  className={`h-6 w-6 transition-colors ${pinnedPanel === "discover" ? "text-primary" : ""}`}
-                  onClick={() => handlePinToggle("discover")}
+                  variant='ghost'
+                  size='icon'
+                  className={`h-6 w-6 transition-colors ${pinnedPanel === 'discover' ? 'text-primary' : ''}`}
+                  onClick={() => handlePinToggle('discover')}
                 >
                   <Pin
-                    className={`h-3.5 w-3.5 transition-transform ${pinnedPanel === "discover" ? "rotate-45" : ""}`}
+                    className={`h-3.5 w-3.5 transition-transform ${pinnedPanel === 'discover' ? 'rotate-45' : ''}`}
                   />
                 </Button>
               </div>
-              <div className="p-1.5">
-                <button className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] hover:bg-accent rounded transition-colors">
-                  <Target className="h-4 w-4 shrink-0" />
-                  <span className="font-normal">For You</span>
+              <div className='p-1.5'>
+                <button className='hover:bg-accent flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-[13px] transition-colors'>
+                  <Target className='h-4 w-4 shrink-0' />
+                  <span className='font-normal'>For You</span>
                 </button>
-                <button className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] hover:bg-accent rounded transition-colors">
-                  <Star className="h-4 w-4 shrink-0" />
-                  <span className="font-normal">Top</span>
+                <button className='hover:bg-accent flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-[13px] transition-colors'>
+                  <Star className='h-4 w-4 shrink-0' />
+                  <span className='font-normal'>Top</span>
                 </button>
               </div>
             </div>
           )}
 
-          {openPanel === "spaces" && (
-            <div className="flex flex-col h-full animate-in fade-in duration-300">
-              <div className="flex items-center justify-between px-3 py-2.5">
-                <h2 className="text-sm font-semibold">Spaces</h2>
+          {openPanel === 'spaces' && (
+            <div className='animate-in fade-in flex h-full flex-col duration-300'>
+              <div className='flex items-center justify-between px-3 py-2.5'>
+                <h2 className='text-sm font-semibold'>Spaces</h2>
                 <Button
-                  variant="ghost"
-                  size="icon"
-                  className={`h-6 w-6 transition-colors ${pinnedPanel === "spaces" ? "text-primary" : ""}`}
-                  onClick={() => handlePinToggle("spaces")}
+                  variant='ghost'
+                  size='icon'
+                  className={`h-6 w-6 transition-colors ${pinnedPanel === 'spaces' ? 'text-primary' : ''}`}
+                  onClick={() => handlePinToggle('spaces')}
                 >
-                  <Pin
-                    className={`h-3.5 w-3.5 transition-transform ${pinnedPanel === "spaces" ? "rotate-45" : ""}`}
-                  />
+                  <Pin className={`h-3.5 w-3.5 transition-transform ${pinnedPanel === 'spaces' ? 'rotate-45' : ''}`} />
                 </Button>
               </div>
-              <div className="p-1.5">
-                <button className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] hover:bg-accent rounded transition-colors">
-                  <LayoutGrid className="h-4 w-4 shrink-0" />
-                  <span className="font-normal">Templates</span>
+              <div className='p-1.5'>
+                <button className='hover:bg-accent flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-[13px] transition-colors'>
+                  <LayoutGrid className='h-4 w-4 shrink-0' />
+                  <span className='font-normal'>Templates</span>
                 </button>
-                <button className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] hover:bg-accent rounded transition-colors">
-                  <Plus className="h-4 w-4 shrink-0" />
-                  <span className="font-normal">Create new Space</span>
+                <button className='hover:bg-accent flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-[13px] transition-colors'>
+                  <Plus className='h-4 w-4 shrink-0' />
+                  <span className='font-normal'>Create new Space</span>
                 </button>
               </div>
-              <div className="px-1.5 pb-1.5">
-                <div className="flex items-center justify-between px-2.5 py-1.5">
-                  <h3 className="text-[11px] font-medium text-muted-foreground">Private</h3>
-                  <Button variant="ghost" size="icon" className="h-5 w-5">
-                    <Plus className="h-3 w-3" />
+              <div className='px-1.5 pb-1.5'>
+                <div className='flex items-center justify-between px-2.5 py-1.5'>
+                  <h3 className='text-muted-foreground text-[11px] font-medium'>Private</h3>
+                  <Button variant='ghost' size='icon' className='h-5 w-5'>
+                    <Plus className='h-3 w-3' />
                   </Button>
                 </div>
-                <button className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] hover:bg-accent rounded transition-colors">
-                  <FolderClosed className="h-4 w-4 shrink-0" />
-                  <span className="font-normal">My Space</span>
+                <button className='hover:bg-accent flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-[13px] transition-colors'>
+                  <FolderClosed className='h-4 w-4 shrink-0' />
+                  <span className='font-normal'>My Space</span>
                 </button>
               </div>
             </div>
           )}
 
-          {openPanel === "finance" && (
-            <div className="flex flex-col h-full animate-in fade-in duration-300">
-              <div className="flex items-center justify-between px-3 py-2.5">
-                <h2 className="text-sm font-semibold">Finance</h2>
+          {openPanel === 'finance' && (
+            <div className='animate-in fade-in flex h-full flex-col duration-300'>
+              <div className='flex items-center justify-between px-3 py-2.5'>
+                <h2 className='text-sm font-semibold'>Finance</h2>
                 <Button
-                  variant="ghost"
-                  size="icon"
-                  className={`h-6 w-6 transition-colors ${pinnedPanel === "finance" ? "text-primary" : ""}`}
-                  onClick={() => handlePinToggle("finance")}
+                  variant='ghost'
+                  size='icon'
+                  className={`h-6 w-6 transition-colors ${pinnedPanel === 'finance' ? 'text-primary' : ''}`}
+                  onClick={() => handlePinToggle('finance')}
                 >
-                  <Pin
-                    className={`h-3.5 w-3.5 transition-transform ${pinnedPanel === "finance" ? "rotate-45" : ""}`}
-                  />
+                  <Pin className={`h-3.5 w-3.5 transition-transform ${pinnedPanel === 'finance' ? 'rotate-45' : ''}`} />
                 </Button>
               </div>
-              <div className="p-1.5">
-                <button className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] hover:bg-accent rounded transition-colors">
-                  <span className="text-base shrink-0">🇺🇸</span>
-                  <span className="font-normal">US Markets</span>
+              <div className='p-1.5'>
+                <button className='hover:bg-accent flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-[13px] transition-colors'>
+                  <span className='shrink-0 text-base'>🇺🇸</span>
+                  <span className='font-normal'>US Markets</span>
                 </button>
-                <button className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] hover:bg-accent rounded transition-colors">
-                  <Bitcoin className="h-4 w-4 shrink-0" />
-                  <span className="font-normal">Crypto</span>
+                <button className='hover:bg-accent flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-[13px] transition-colors'>
+                  <Bitcoin className='h-4 w-4 shrink-0' />
+                  <span className='font-normal'>Crypto</span>
                 </button>
-                <button className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] hover:bg-accent rounded transition-colors">
-                  <BarChart3 className="h-4 w-4 shrink-0" />
-                  <span className="font-normal">Earnings</span>
+                <button className='hover:bg-accent flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-[13px] transition-colors'>
+                  <BarChart3 className='h-4 w-4 shrink-0' />
+                  <span className='font-normal'>Earnings</span>
                 </button>
-                <button className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] hover:bg-accent rounded transition-colors">
-                  <TrendingUp className="h-4 w-4 shrink-0" />
-                  <span className="font-normal">Predictions</span>
+                <button className='hover:bg-accent flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-[13px] transition-colors'>
+                  <TrendingUp className='h-4 w-4 shrink-0' />
+                  <span className='font-normal'>Predictions</span>
                 </button>
-                <button className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] hover:bg-accent rounded transition-colors">
-                  <Search className="h-4 w-4 shrink-0" />
-                  <span className="font-normal">Screener</span>
+                <button className='hover:bg-accent flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-[13px] transition-colors'>
+                  <Search className='h-4 w-4 shrink-0' />
+                  <span className='font-normal'>Screener</span>
                 </button>
-                <button className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] hover:bg-accent rounded transition-colors">
-                  <Users className="h-4 w-4 shrink-0" />
-                  <span className="font-normal">Politicians</span>
+                <button className='hover:bg-accent flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-[13px] transition-colors'>
+                  <Users className='h-4 w-4 shrink-0' />
+                  <span className='font-normal'>Politicians</span>
                 </button>
-                <button className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] hover:bg-accent rounded transition-colors">
-                  <Star className="h-4 w-4 shrink-0" />
-                  <span className="font-normal">Watchlist</span>
-                </button>
-              </div>
-              <div className="px-3 py-1.5">
-                <h3 className="text-[11px] font-medium text-muted-foreground">Get started</h3>
-              </div>
-              <div className="p-1.5">
-                <button className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] hover:bg-accent rounded transition-colors">
-                  <Search className="h-4 w-4 shrink-0" />
-                  <span className="font-normal">Stock analysis</span>
-                </button>
-                <button className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] hover:bg-accent rounded transition-colors">
-                  <Search className="h-4 w-4 shrink-0" />
-                  <span className="font-normal">Stock comparison</span>
-                </button>
-                <button className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] hover:bg-accent rounded transition-colors">
-                  <Search className="h-4 w-4 shrink-0" />
-                  <span className="font-normal">Crypto price</span>
-                </button>
-                <button className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] hover:bg-accent rounded transition-colors">
-                  <Search className="h-4 w-4 shrink-0" />
-                  <span className="font-normal">Currency conversion</span>
-                </button>
-                <button className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] hover:bg-accent rounded transition-colors">
-                  <Search className="h-4 w-4 shrink-0" />
-                  <span className="font-normal">Market news</span>
-                </button>
-                <button className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] hover:bg-accent rounded transition-colors">
-                  <Search className="h-4 w-4 shrink-0" />
-                  <span className="font-normal">Explainer</span>
+                <button className='hover:bg-accent flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-[13px] transition-colors'>
+                  <Star className='h-4 w-4 shrink-0' />
+                  <span className='font-normal'>Watchlist</span>
                 </button>
               </div>
-            </div>
-          )}
-
-          {openPanel === "more" && (
-            <div className="flex flex-col h-full animate-in fade-in duration-300">
-              <div className="p-1.5 pt-3">
-                <button className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] hover:bg-accent rounded transition-colors">
-                  <Compass className="h-4 w-4 shrink-0" />
-                  <span className="font-normal">Discover</span>
-                </button>
-                <button className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] hover:bg-accent rounded transition-colors">
-                  <Grid3x3 className="h-4 w-4 shrink-0" />
-                  <span className="font-normal">Spaces</span>
-                </button>
-                <button className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] hover:bg-accent rounded transition-colors">
-                  <TrendingUp className="h-4 w-4 shrink-0" />
-                  <span className="font-normal">Finance</span>
-                </button>
-                <button className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] hover:bg-accent rounded transition-colors">
-                  <span className="text-base shrink-0">✈️</span>
-                  <span className="font-normal">Travel</span>
-                </button>
-                <button className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] hover:bg-accent rounded transition-colors">
-                  <span className="text-base shrink-0">📚</span>
-                  <span className="font-normal">Academic</span>
-                </button>
-                <button className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] hover:bg-accent rounded transition-colors">
-                  <span className="text-base shrink-0">🏆</span>
-                  <span className="font-normal">Sports</span>
-                </button>
-                <button className="w-full flex items-center gap-2.5 px-2.5 py-2 text-[13px] hover:bg-accent rounded transition-colors">
-                  <span className="text-base shrink-0">🎯</span>
-                  <span className="font-normal">Patents</span>
-                </button>
+              <div className='px-3 py-1.5'>
+                <h3 className='text-muted-foreground text-[11px] font-medium'>Get started</h3>
               </div>
-              <div className="mt-auto px-1.5 pb-3 pt-2">
-                <button className="w-full flex items-center justify-between px-2.5 py-2 text-[13px] text-muted-foreground hover:text-foreground hover:bg-accent rounded transition-colors group">
-                  <span className="font-normal">Customize Sidebar</span>
-                  <span className="text-base transition-transform group-hover:translate-x-0.5">→</span>
+              <div className='p-1.5'>
+                <button className='hover:bg-accent flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-[13px] transition-colors'>
+                  <Search className='h-4 w-4 shrink-0' />
+                  <span className='font-normal'>Stock analysis</span>
+                </button>
+                <button className='hover:bg-accent flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-[13px] transition-colors'>
+                  <Search className='h-4 w-4 shrink-0' />
+                  <span className='font-normal'>Stock comparison</span>
+                </button>
+                <button className='hover:bg-accent flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-[13px] transition-colors'>
+                  <Search className='h-4 w-4 shrink-0' />
+                  <span className='font-normal'>Crypto price</span>
+                </button>
+                <button className='hover:bg-accent flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-[13px] transition-colors'>
+                  <Search className='h-4 w-4 shrink-0' />
+                  <span className='font-normal'>Currency conversion</span>
+                </button>
+                <button className='hover:bg-accent flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-[13px] transition-colors'>
+                  <Search className='h-4 w-4 shrink-0' />
+                  <span className='font-normal'>Market news</span>
+                </button>
+                <button className='hover:bg-accent flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-[13px] transition-colors'>
+                  <Search className='h-4 w-4 shrink-0' />
+                  <span className='font-normal'>Explainer</span>
                 </button>
               </div>
             </div>
           )}
 
-          {openPanel === "notifications" && (
-            <div className="flex flex-col h-full animate-in fade-in duration-300">
-              <div className="flex items-center justify-between px-3 py-2.5">
-                <h2 className="text-sm font-semibold">Notifications</h2>
-                <div className="flex items-center gap-1">
-                  <Button variant="ghost" size="icon" className="h-6 w-6">
-                    <MoreVertical className="h-3.5 w-3.5" />
+          {openPanel === 'more' && (
+            <div className='animate-in fade-in flex h-full flex-col duration-300'>
+              <div className='p-1.5 pt-3'>
+                <button className='hover:bg-accent flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-[13px] transition-colors'>
+                  <Compass className='h-4 w-4 shrink-0' />
+                  <span className='font-normal'>Discover</span>
+                </button>
+                <button className='hover:bg-accent flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-[13px] transition-colors'>
+                  <Grid3x3 className='h-4 w-4 shrink-0' />
+                  <span className='font-normal'>Spaces</span>
+                </button>
+                <button className='hover:bg-accent flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-[13px] transition-colors'>
+                  <TrendingUp className='h-4 w-4 shrink-0' />
+                  <span className='font-normal'>Finance</span>
+                </button>
+                <button className='hover:bg-accent flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-[13px] transition-colors'>
+                  <span className='shrink-0 text-base'>✈️</span>
+                  <span className='font-normal'>Travel</span>
+                </button>
+                <button className='hover:bg-accent flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-[13px] transition-colors'>
+                  <span className='shrink-0 text-base'>📚</span>
+                  <span className='font-normal'>Academic</span>
+                </button>
+                <button className='hover:bg-accent flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-[13px] transition-colors'>
+                  <span className='shrink-0 text-base'>🏆</span>
+                  <span className='font-normal'>Sports</span>
+                </button>
+                <button className='hover:bg-accent flex w-full items-center gap-2.5 rounded px-2.5 py-2 text-[13px] transition-colors'>
+                  <span className='shrink-0 text-base'>🎯</span>
+                  <span className='font-normal'>Patents</span>
+                </button>
+              </div>
+              <div className='mt-auto px-1.5 pt-2 pb-3'>
+                <button className='text-muted-foreground hover:text-foreground hover:bg-accent group flex w-full items-center justify-between rounded px-2.5 py-2 text-[13px] transition-colors'>
+                  <span className='font-normal'>Customize Sidebar</span>
+                  <span className='text-base transition-transform group-hover:translate-x-0.5'>→</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {openPanel === 'notifications' && (
+            <div className='animate-in fade-in flex h-full flex-col duration-300'>
+              <div className='flex items-center justify-between px-3 py-2.5'>
+                <h2 className='text-sm font-semibold'>Notifications</h2>
+                <div className='flex items-center gap-1'>
+                  <Button variant='ghost' size='icon' className='h-6 w-6'>
+                    <MoreVertical className='h-3.5 w-3.5' />
                   </Button>
-                  <Button variant="ghost" size="icon" className="h-6 w-6">
-                    <Calendar className="h-3.5 w-3.5" />
+                  <Button variant='ghost' size='icon' className='h-6 w-6'>
+                    <Calendar className='h-3.5 w-3.5' />
                   </Button>
                 </div>
               </div>
-              <div className="flex-1 flex flex-col items-center justify-center px-6 py-12">
-                <div className="flex items-center justify-center w-14 h-14 rounded-xl bg-muted/50 mb-4">
-                  <Mail className="h-7 w-7 text-muted-foreground" />
+              <div className='flex flex-1 flex-col items-center justify-center px-6 py-12'>
+                <div className='bg-muted/50 mb-4 flex h-14 w-14 items-center justify-center rounded-xl'>
+                  <Mail className='text-muted-foreground h-7 w-7' />
                 </div>
-                <p className="text-sm text-muted-foreground text-center">Your notifications will appear here</p>
+                <p className='text-muted-foreground text-center text-sm'>Your notifications will appear here</p>
               </div>
             </div>
           )}

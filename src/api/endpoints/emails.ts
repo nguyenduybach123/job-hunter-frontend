@@ -6,17 +6,33 @@
  * OpenAPI spec version: 1.0
  */
 import {
-  useMutation
+  useInfiniteQuery,
+  useMutation,
+  useQuery
 } from '@tanstack/react-query';
 import type {
+  DataTag,
+  DefinedInitialDataOptions,
+  DefinedUseInfiniteQueryResult,
+  DefinedUseQueryResult,
+  InfiniteData,
   MutationFunction,
   QueryClient,
+  QueryFunction,
+  QueryKey,
+  UndefinedInitialDataOptions,
+  UseInfiniteQueryOptions,
+  UseInfiniteQueryResult,
   UseMutationOptions,
-  UseMutationResult
+  UseMutationResult,
+  UseQueryOptions,
+  UseQueryResult
 } from '@tanstack/react-query';
 
 import type {
+  EmailControllerGetDraftsParams,
   EmailControllerSendBulkEmailsBody,
+  EmailControllerUpdateDraftBody,
   SendEmailDto
 } from '../models';
 
@@ -56,7 +72,7 @@ export const getEmailControllerSendEmailUrl = () => {
 
 
 
-  return `/email/send`
+  return `/api/email/send`
 }
 
 export const emailControllerSendEmail = async (sendEmailDto: SendEmailDto, options?: RequestInit): Promise<emailControllerSendEmailResponse> => {
@@ -138,7 +154,7 @@ export const getEmailControllerSendBulkEmailsUrl = () => {
 
 
 
-  return `/email/send-bulk`
+  return `/api/email/send-bulk`
 }
 
 export const emailControllerSendBulkEmails = async (emailControllerSendBulkEmailsBody: EmailControllerSendBulkEmailsBody, options?: RequestInit): Promise<emailControllerSendBulkEmailsResponse> => {
@@ -199,4 +215,537 @@ export const useEmailControllerSendBulkEmails = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getEmailControllerSendBulkEmailsMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Get all email drafts
+ */
+export type emailControllerGetDraftsResponse200 = {
+  data: void
+  status: 200
+}
+
+export type emailControllerGetDraftsResponseSuccess = (emailControllerGetDraftsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type emailControllerGetDraftsResponse = (emailControllerGetDraftsResponseSuccess)
+
+export const getEmailControllerGetDraftsUrl = (params?: EmailControllerGetDraftsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : value.toString())
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/email/drafts?${stringifiedParams}` : `/api/email/drafts`
+}
+
+export const emailControllerGetDrafts = async (params?: EmailControllerGetDraftsParams, options?: RequestInit): Promise<emailControllerGetDraftsResponse> => {
+
+  return coreInstance<emailControllerGetDraftsResponse>(getEmailControllerGetDraftsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getEmailControllerGetDraftsInfiniteQueryKey = (params?: EmailControllerGetDraftsParams,) => {
+    return [
+    'infinite', `/api/email/drafts`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+export const getEmailControllerGetDraftsQueryKey = (params?: EmailControllerGetDraftsParams,) => {
+    return [
+    `/api/email/drafts`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getEmailControllerGetDraftsInfiniteQueryOptions = <TData = InfiniteData<Awaited<ReturnType<typeof emailControllerGetDrafts>>, EmailControllerGetDraftsParams['page']>, TError = ErrorType<unknown>>(params?: EmailControllerGetDraftsParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof emailControllerGetDrafts>>, TError, TData, QueryKey, EmailControllerGetDraftsParams['page']>>, request?: SecondParameter<typeof coreInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEmailControllerGetDraftsInfiniteQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof emailControllerGetDrafts>>, QueryKey, EmailControllerGetDraftsParams['page']> = ({ signal, pageParam }) => emailControllerGetDrafts({...params, 'page': pageParam || params?.['page']}, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseInfiniteQueryOptions<Awaited<ReturnType<typeof emailControllerGetDrafts>>, TError, TData, QueryKey, EmailControllerGetDraftsParams['page']> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EmailControllerGetDraftsInfiniteQueryResult = NonNullable<Awaited<ReturnType<typeof emailControllerGetDrafts>>>
+export type EmailControllerGetDraftsInfiniteQueryError = ErrorType<unknown>
+
+
+export function useEmailControllerGetDraftsInfinite<TData = InfiniteData<Awaited<ReturnType<typeof emailControllerGetDrafts>>, EmailControllerGetDraftsParams['page']>, TError = ErrorType<unknown>>(
+ params: undefined |  EmailControllerGetDraftsParams, options: { query:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof emailControllerGetDrafts>>, TError, TData, QueryKey, EmailControllerGetDraftsParams['page']>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof emailControllerGetDrafts>>,
+          TError,
+          Awaited<ReturnType<typeof emailControllerGetDrafts>>, QueryKey
+        > , 'initialData'
+      >, request?: SecondParameter<typeof coreInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useEmailControllerGetDraftsInfinite<TData = InfiniteData<Awaited<ReturnType<typeof emailControllerGetDrafts>>, EmailControllerGetDraftsParams['page']>, TError = ErrorType<unknown>>(
+ params?: EmailControllerGetDraftsParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof emailControllerGetDrafts>>, TError, TData, QueryKey, EmailControllerGetDraftsParams['page']>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof emailControllerGetDrafts>>,
+          TError,
+          Awaited<ReturnType<typeof emailControllerGetDrafts>>, QueryKey
+        > , 'initialData'
+      >, request?: SecondParameter<typeof coreInstance>}
+ , queryClient?: QueryClient
+  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useEmailControllerGetDraftsInfinite<TData = InfiniteData<Awaited<ReturnType<typeof emailControllerGetDrafts>>, EmailControllerGetDraftsParams['page']>, TError = ErrorType<unknown>>(
+ params?: EmailControllerGetDraftsParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof emailControllerGetDrafts>>, TError, TData, QueryKey, EmailControllerGetDraftsParams['page']>>, request?: SecondParameter<typeof coreInstance>}
+ , queryClient?: QueryClient
+  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get all email drafts
+ */
+
+export function useEmailControllerGetDraftsInfinite<TData = InfiniteData<Awaited<ReturnType<typeof emailControllerGetDrafts>>, EmailControllerGetDraftsParams['page']>, TError = ErrorType<unknown>>(
+ params?: EmailControllerGetDraftsParams, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof emailControllerGetDrafts>>, TError, TData, QueryKey, EmailControllerGetDraftsParams['page']>>, request?: SecondParameter<typeof coreInstance>}
+ , queryClient?: QueryClient
+ ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEmailControllerGetDraftsInfiniteQueryOptions(params,options)
+
+  const query = useInfiniteQuery(queryOptions, queryClient) as  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+export const getEmailControllerGetDraftsQueryOptions = <TData = Awaited<ReturnType<typeof emailControllerGetDrafts>>, TError = ErrorType<unknown>>(params?: EmailControllerGetDraftsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof emailControllerGetDrafts>>, TError, TData>>, request?: SecondParameter<typeof coreInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEmailControllerGetDraftsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof emailControllerGetDrafts>>> = ({ signal }) => emailControllerGetDrafts(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof emailControllerGetDrafts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EmailControllerGetDraftsQueryResult = NonNullable<Awaited<ReturnType<typeof emailControllerGetDrafts>>>
+export type EmailControllerGetDraftsQueryError = ErrorType<unknown>
+
+
+export function useEmailControllerGetDrafts<TData = Awaited<ReturnType<typeof emailControllerGetDrafts>>, TError = ErrorType<unknown>>(
+ params: undefined |  EmailControllerGetDraftsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof emailControllerGetDrafts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof emailControllerGetDrafts>>,
+          TError,
+          Awaited<ReturnType<typeof emailControllerGetDrafts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof coreInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useEmailControllerGetDrafts<TData = Awaited<ReturnType<typeof emailControllerGetDrafts>>, TError = ErrorType<unknown>>(
+ params?: EmailControllerGetDraftsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof emailControllerGetDrafts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof emailControllerGetDrafts>>,
+          TError,
+          Awaited<ReturnType<typeof emailControllerGetDrafts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof coreInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useEmailControllerGetDrafts<TData = Awaited<ReturnType<typeof emailControllerGetDrafts>>, TError = ErrorType<unknown>>(
+ params?: EmailControllerGetDraftsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof emailControllerGetDrafts>>, TError, TData>>, request?: SecondParameter<typeof coreInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get all email drafts
+ */
+
+export function useEmailControllerGetDrafts<TData = Awaited<ReturnType<typeof emailControllerGetDrafts>>, TError = ErrorType<unknown>>(
+ params?: EmailControllerGetDraftsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof emailControllerGetDrafts>>, TError, TData>>, request?: SecondParameter<typeof coreInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEmailControllerGetDraftsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+/**
+ * @summary Get a single email draft
+ */
+export type emailControllerGetDraftResponse200 = {
+  data: void
+  status: 200
+}
+
+export type emailControllerGetDraftResponseSuccess = (emailControllerGetDraftResponse200) & {
+  headers: Headers;
+};
+;
+
+export type emailControllerGetDraftResponse = (emailControllerGetDraftResponseSuccess)
+
+export const getEmailControllerGetDraftUrl = (draftId: string,) => {
+
+
+
+
+  return `/api/email/drafts/${draftId}`
+}
+
+export const emailControllerGetDraft = async (draftId: string, options?: RequestInit): Promise<emailControllerGetDraftResponse> => {
+
+  return coreInstance<emailControllerGetDraftResponse>(getEmailControllerGetDraftUrl(draftId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getEmailControllerGetDraftInfiniteQueryKey = (draftId: string,) => {
+    return [
+    'infinite', `/api/email/drafts/${draftId}`
+    ] as const;
+    }
+
+export const getEmailControllerGetDraftQueryKey = (draftId: string,) => {
+    return [
+    `/api/email/drafts/${draftId}`
+    ] as const;
+    }
+
+
+export const getEmailControllerGetDraftInfiniteQueryOptions = <TData = InfiniteData<Awaited<ReturnType<typeof emailControllerGetDraft>>>, TError = ErrorType<unknown>>(draftId: string, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof emailControllerGetDraft>>, TError, TData>>, request?: SecondParameter<typeof coreInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEmailControllerGetDraftInfiniteQueryKey(draftId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof emailControllerGetDraft>>> = ({ signal }) => emailControllerGetDraft(draftId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(draftId), ...queryOptions} as UseInfiniteQueryOptions<Awaited<ReturnType<typeof emailControllerGetDraft>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EmailControllerGetDraftInfiniteQueryResult = NonNullable<Awaited<ReturnType<typeof emailControllerGetDraft>>>
+export type EmailControllerGetDraftInfiniteQueryError = ErrorType<unknown>
+
+
+export function useEmailControllerGetDraftInfinite<TData = InfiniteData<Awaited<ReturnType<typeof emailControllerGetDraft>>>, TError = ErrorType<unknown>>(
+ draftId: string, options: { query:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof emailControllerGetDraft>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof emailControllerGetDraft>>,
+          TError,
+          Awaited<ReturnType<typeof emailControllerGetDraft>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof coreInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useEmailControllerGetDraftInfinite<TData = InfiniteData<Awaited<ReturnType<typeof emailControllerGetDraft>>>, TError = ErrorType<unknown>>(
+ draftId: string, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof emailControllerGetDraft>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof emailControllerGetDraft>>,
+          TError,
+          Awaited<ReturnType<typeof emailControllerGetDraft>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof coreInstance>}
+ , queryClient?: QueryClient
+  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useEmailControllerGetDraftInfinite<TData = InfiniteData<Awaited<ReturnType<typeof emailControllerGetDraft>>>, TError = ErrorType<unknown>>(
+ draftId: string, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof emailControllerGetDraft>>, TError, TData>>, request?: SecondParameter<typeof coreInstance>}
+ , queryClient?: QueryClient
+  ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get a single email draft
+ */
+
+export function useEmailControllerGetDraftInfinite<TData = InfiniteData<Awaited<ReturnType<typeof emailControllerGetDraft>>>, TError = ErrorType<unknown>>(
+ draftId: string, options?: { query?:Partial<UseInfiniteQueryOptions<Awaited<ReturnType<typeof emailControllerGetDraft>>, TError, TData>>, request?: SecondParameter<typeof coreInstance>}
+ , queryClient?: QueryClient
+ ):  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEmailControllerGetDraftInfiniteQueryOptions(draftId,options)
+
+  const query = useInfiniteQuery(queryOptions, queryClient) as  UseInfiniteQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+export const getEmailControllerGetDraftQueryOptions = <TData = Awaited<ReturnType<typeof emailControllerGetDraft>>, TError = ErrorType<unknown>>(draftId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof emailControllerGetDraft>>, TError, TData>>, request?: SecondParameter<typeof coreInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getEmailControllerGetDraftQueryKey(draftId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof emailControllerGetDraft>>> = ({ signal }) => emailControllerGetDraft(draftId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: !!(draftId), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof emailControllerGetDraft>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type EmailControllerGetDraftQueryResult = NonNullable<Awaited<ReturnType<typeof emailControllerGetDraft>>>
+export type EmailControllerGetDraftQueryError = ErrorType<unknown>
+
+
+export function useEmailControllerGetDraft<TData = Awaited<ReturnType<typeof emailControllerGetDraft>>, TError = ErrorType<unknown>>(
+ draftId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof emailControllerGetDraft>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof emailControllerGetDraft>>,
+          TError,
+          Awaited<ReturnType<typeof emailControllerGetDraft>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof coreInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useEmailControllerGetDraft<TData = Awaited<ReturnType<typeof emailControllerGetDraft>>, TError = ErrorType<unknown>>(
+ draftId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof emailControllerGetDraft>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof emailControllerGetDraft>>,
+          TError,
+          Awaited<ReturnType<typeof emailControllerGetDraft>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof coreInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useEmailControllerGetDraft<TData = Awaited<ReturnType<typeof emailControllerGetDraft>>, TError = ErrorType<unknown>>(
+ draftId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof emailControllerGetDraft>>, TError, TData>>, request?: SecondParameter<typeof coreInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get a single email draft
+ */
+
+export function useEmailControllerGetDraft<TData = Awaited<ReturnType<typeof emailControllerGetDraft>>, TError = ErrorType<unknown>>(
+ draftId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof emailControllerGetDraft>>, TError, TData>>, request?: SecondParameter<typeof coreInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getEmailControllerGetDraftQueryOptions(draftId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+
+
+
+/**
+ * @summary Update email draft content
+ */
+export type emailControllerUpdateDraftResponse200 = {
+  data: void
+  status: 200
+}
+
+export type emailControllerUpdateDraftResponseSuccess = (emailControllerUpdateDraftResponse200) & {
+  headers: Headers;
+};
+;
+
+export type emailControllerUpdateDraftResponse = (emailControllerUpdateDraftResponseSuccess)
+
+export const getEmailControllerUpdateDraftUrl = (draftId: string,) => {
+
+
+
+
+  return `/api/email/drafts/${draftId}`
+}
+
+export const emailControllerUpdateDraft = async (draftId: string,
+    emailControllerUpdateDraftBody: EmailControllerUpdateDraftBody, options?: RequestInit): Promise<emailControllerUpdateDraftResponse> => {
+
+  return coreInstance<emailControllerUpdateDraftResponse>(getEmailControllerUpdateDraftUrl(draftId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      emailControllerUpdateDraftBody,)
+  }
+);}
+
+
+
+
+export const getEmailControllerUpdateDraftMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof emailControllerUpdateDraft>>, TError,{draftId: string;data: BodyType<EmailControllerUpdateDraftBody>}, TContext>, request?: SecondParameter<typeof coreInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof emailControllerUpdateDraft>>, TError,{draftId: string;data: BodyType<EmailControllerUpdateDraftBody>}, TContext> => {
+
+const mutationKey = ['emailControllerUpdateDraft'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof emailControllerUpdateDraft>>, {draftId: string;data: BodyType<EmailControllerUpdateDraftBody>}> = (props) => {
+          const {draftId,data} = props ?? {};
+
+          return  emailControllerUpdateDraft(draftId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EmailControllerUpdateDraftMutationResult = NonNullable<Awaited<ReturnType<typeof emailControllerUpdateDraft>>>
+    export type EmailControllerUpdateDraftMutationBody = BodyType<EmailControllerUpdateDraftBody>
+    export type EmailControllerUpdateDraftMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Update email draft content
+ */
+export const useEmailControllerUpdateDraft = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof emailControllerUpdateDraft>>, TError,{draftId: string;data: BodyType<EmailControllerUpdateDraftBody>}, TContext>, request?: SecondParameter<typeof coreInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof emailControllerUpdateDraft>>,
+        TError,
+        {draftId: string;data: BodyType<EmailControllerUpdateDraftBody>},
+        TContext
+      > => {
+      return useMutation(getEmailControllerUpdateDraftMutationOptions(options), queryClient);
+    }
+    /**
+ * @summary Approve and send a draft email
+ */
+export type emailControllerApproveDraftResponse200 = {
+  data: void
+  status: 200
+}
+
+export type emailControllerApproveDraftResponseSuccess = (emailControllerApproveDraftResponse200) & {
+  headers: Headers;
+};
+;
+
+export type emailControllerApproveDraftResponse = (emailControllerApproveDraftResponseSuccess)
+
+export const getEmailControllerApproveDraftUrl = (draftId: string,) => {
+
+
+
+
+  return `/api/email/approve/${draftId}`
+}
+
+export const emailControllerApproveDraft = async (draftId: string, options?: RequestInit): Promise<emailControllerApproveDraftResponse> => {
+
+  return coreInstance<emailControllerApproveDraftResponse>(getEmailControllerApproveDraftUrl(draftId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getEmailControllerApproveDraftMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof emailControllerApproveDraft>>, TError,{draftId: string}, TContext>, request?: SecondParameter<typeof coreInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof emailControllerApproveDraft>>, TError,{draftId: string}, TContext> => {
+
+const mutationKey = ['emailControllerApproveDraft'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof emailControllerApproveDraft>>, {draftId: string}> = (props) => {
+          const {draftId} = props ?? {};
+
+          return  emailControllerApproveDraft(draftId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EmailControllerApproveDraftMutationResult = NonNullable<Awaited<ReturnType<typeof emailControllerApproveDraft>>>
+
+    export type EmailControllerApproveDraftMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Approve and send a draft email
+ */
+export const useEmailControllerApproveDraft = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof emailControllerApproveDraft>>, TError,{draftId: string}, TContext>, request?: SecondParameter<typeof coreInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof emailControllerApproveDraft>>,
+        TError,
+        {draftId: string},
+        TContext
+      > => {
+      return useMutation(getEmailControllerApproveDraftMutationOptions(options), queryClient);
     }

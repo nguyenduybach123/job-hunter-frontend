@@ -1,5 +1,5 @@
 const backendCoreDomain = 'http://localhost:3000'
-const backendCoreSwaggerJson = 'http://localhost:3000/api-json'
+const backendCoreSwaggerJson = 'http://localhost:3000/swagger-json'
 
 const baseConfig = {
   backendCoreDomain,

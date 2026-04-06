@@ -71,7 +71,8 @@ export const getPostsControllerCreateBatchUrl = () => {
 
 
 
-  return `/posts/batch`
+
+  return `/api/posts/batch`
 }
 
 export const postsControllerCreateBatch = async (createPostsBatchDto: CreatePostsBatchDto, options?: RequestInit): Promise<postsControllerCreateBatchResponse> => {
@@ -150,7 +151,7 @@ export const getPostsControllerCreateUrl = () => {
 
 
 
-  return `/posts`
+  return `/api/posts`
 }
 
 export const postsControllerCreate = async (createPostDto: CreatePostDto, options?: RequestInit): Promise<postsControllerCreateResponse> => {
@@ -236,7 +237,7 @@ export const getPostsControllerFindAllUrl = (params?: PostsControllerFindAllPara
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/posts?${stringifiedParams}` : `/posts`
+  return stringifiedParams.length > 0 ? `/api/posts?${stringifiedParams}` : `/api/posts`
 }
 
 export const postsControllerFindAll = async (params?: PostsControllerFindAllParams, options?: RequestInit): Promise<postsControllerFindAllResponse> => {
@@ -256,13 +257,13 @@ export const postsControllerFindAll = async (params?: PostsControllerFindAllPara
 
 export const getPostsControllerFindAllInfiniteQueryKey = (params?: PostsControllerFindAllParams,) => {
     return [
-    'infinite', `/posts`, ...(params ? [params] : [])
+    'infinite', `/api/posts`, ...(params ? [params] : [])
     ] as const;
     }
 
 export const getPostsControllerFindAllQueryKey = (params?: PostsControllerFindAllParams,) => {
     return [
-    `/posts`, ...(params ? [params] : [])
+    `/api/posts`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -414,7 +415,7 @@ export const getPostsControllerGetStatsUrl = () => {
 
 
 
-  return `/posts/stats`
+  return `/api/posts/stats`
 }
 
 export const postsControllerGetStats = async ( options?: RequestInit): Promise<postsControllerGetStatsResponse> => {
@@ -434,13 +435,13 @@ export const postsControllerGetStats = async ( options?: RequestInit): Promise<p
 
 export const getPostsControllerGetStatsInfiniteQueryKey = () => {
     return [
-    'infinite', `/posts/stats`
+    'infinite', `/api/posts/stats`
     ] as const;
     }
 
 export const getPostsControllerGetStatsQueryKey = () => {
     return [
-    `/posts/stats`
+    `/api/posts/stats`
     ] as const;
     }
 
@@ -593,7 +594,7 @@ export const getPostsControllerGetUnprocessedUrl = (params: PostsControllerGetUn
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/posts/unprocessed?${stringifiedParams}` : `/posts/unprocessed`
+  return stringifiedParams.length > 0 ? `/api/posts/unprocessed?${stringifiedParams}` : `/api/posts/unprocessed`
 }
 
 export const postsControllerGetUnprocessed = async (params: PostsControllerGetUnprocessedParams, options?: RequestInit): Promise<postsControllerGetUnprocessedResponse> => {
@@ -613,13 +614,13 @@ export const postsControllerGetUnprocessed = async (params: PostsControllerGetUn
 
 export const getPostsControllerGetUnprocessedInfiniteQueryKey = (params?: PostsControllerGetUnprocessedParams,) => {
     return [
-    'infinite', `/posts/unprocessed`, ...(params ? [params] : [])
+    'infinite', `/api/posts/unprocessed`, ...(params ? [params] : [])
     ] as const;
     }
 
 export const getPostsControllerGetUnprocessedQueryKey = (params?: PostsControllerGetUnprocessedParams,) => {
     return [
-    `/posts/unprocessed`, ...(params ? [params] : [])
+    `/api/posts/unprocessed`, ...(params ? [params] : [])
     ] as const;
     }
 
@@ -765,7 +766,7 @@ export const getPostsControllerFindOneUrl = (id: string,) => {
 
 
 
-  return `/posts/${id}`
+  return `/api/posts/${id}`
 }
 
 export const postsControllerFindOne = async (id: string, options?: RequestInit): Promise<postsControllerFindOneResponse> => {
@@ -785,13 +786,13 @@ export const postsControllerFindOne = async (id: string, options?: RequestInit):
 
 export const getPostsControllerFindOneInfiniteQueryKey = (id: string,) => {
     return [
-    'infinite', `/posts/${id}`
+    'infinite', `/api/posts/${id}`
     ] as const;
     }
 
 export const getPostsControllerFindOneQueryKey = (id: string,) => {
     return [
-    `/posts/${id}`
+    `/api/posts/${id}`
     ] as const;
     }
 
@@ -937,7 +938,7 @@ export const getPostsControllerRemoveUrl = (id: string,) => {
 
 
 
-  return `/posts/${id}`
+  return `/api/posts/${id}`
 }
 
 export const postsControllerRemove = async (id: string, options?: RequestInit): Promise<postsControllerRemoveResponse> => {
@@ -1012,7 +1013,7 @@ export const getPostsControllerUpdateProcessedStatusUrl = (id: string,) => {
 
 
 
-  return `/posts/${id}/processed`
+  return `/api/posts/${id}/processed`
 }
 
 export const postsControllerUpdateProcessedStatus = async (id: string, options?: RequestInit): Promise<postsControllerUpdateProcessedStatusResponse> => {

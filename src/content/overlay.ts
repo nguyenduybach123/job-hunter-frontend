@@ -4,23 +4,23 @@
  */
 
 export class ScannerOverlay {
-  private overlay: HTMLDivElement | null = null;
-  private progressBar: HTMLDivElement | null = null;
-  private statusElement: HTMLDivElement | null = null;
-  private pauseButton: HTMLButtonElement | null = null;
-  private stopButton: HTMLButtonElement | null = null;
-  private isPaused: boolean = false;
-  private onPauseCallback: (() => void) | null = null;
-  private onStopCallback: (() => void) | null = null;
+  private overlay: HTMLDivElement | null = null
+  private progressBar: HTMLDivElement | null = null
+  private statusElement: HTMLDivElement | null = null
+  private pauseButton: HTMLButtonElement | null = null
+  private stopButton: HTMLButtonElement | null = null
+  private isPaused: boolean = false
+  private onPauseCallback: (() => void) | null = null
+  private onStopCallback: (() => void) | null = null
 
   constructor() {
-    this.createOverlay();
+    this.createOverlay()
   }
 
   private createOverlay(): void {
     // Create overlay container
-    this.overlay = document.createElement("div");
-    this.overlay.id = "fb-scanner-overlay";
+    this.overlay = document.createElement('div')
+    this.overlay.id = 'fb-scanner-overlay'
     this.overlay.innerHTML = `
       <div class="scanner-backdrop"></div>
       <div class="scanner-card">
@@ -69,24 +69,24 @@ export class ScannerOverlay {
           </button>
         </div>
       </div>
-    `;
+    `
 
     // Add styles
-    this.addStyles();
+    this.addStyles()
 
     // Get references
-    this.progressBar = this.overlay.querySelector(".progress-bar");
-    this.statusElement = this.overlay.querySelector(".scanner-status");
-    this.pauseButton = this.overlay.querySelector("#pause-btn");
-    this.stopButton = this.overlay.querySelector("#stop-btn");
+    this.progressBar = this.overlay.querySelector('.progress-bar')
+    this.statusElement = this.overlay.querySelector('.scanner-status')
+    this.pauseButton = this.overlay.querySelector('#pause-btn')
+    this.stopButton = this.overlay.querySelector('#stop-btn')
 
     // Add event listeners
-    this.pauseButton?.addEventListener("click", () => this.togglePause());
-    this.stopButton?.addEventListener("click", () => this.stop());
+    this.pauseButton?.addEventListener('click', () => this.togglePause())
+    this.stopButton?.addEventListener('click', () => this.stop())
   }
 
   private addStyles(): void {
-    const style = document.createElement("style");
+    const style = document.createElement('style')
     style.textContent = `
       #fb-scanner-overlay {
         position: fixed;
@@ -292,138 +292,138 @@ export class ScannerOverlay {
       .scanner-card.paused .scanner-status {
         color: #ffc107;
       }
-    `;
-    document.head.appendChild(style);
+    `
+    document.head.appendChild(style)
   }
 
   public show(): void {
-    if (!this.overlay) return;
+    if (!this.overlay) return
     if (!document.body.contains(this.overlay)) {
-      document.body.appendChild(this.overlay);
+      document.body.appendChild(this.overlay)
     }
   }
 
   public hide(): void {
     if (this.overlay && document.body.contains(this.overlay)) {
-      this.overlay.style.animation = "fadeOut 0.3s ease-out";
+      this.overlay.style.animation = 'fadeOut 0.3s ease-out'
       setTimeout(() => {
-        this.overlay?.remove();
-      }, 300);
+        this.overlay?.remove()
+      }, 300)
     }
   }
 
   public updateProgress(current: number, max: number): void {
-    if (!this.progressBar) return;
-    const percentage = max > 0 ? (current / max) * 100 : 0;
-    this.progressBar.style.width = `${percentage}%`;
-    
-    const progressText = this.overlay?.querySelector(".progress-text");
+    if (!this.progressBar) return
+    const percentage = max > 0 ? (current / max) * 100 : 0
+    this.progressBar.style.width = `${percentage}%`
+
+    const progressText = this.overlay?.querySelector('.progress-text')
     if (progressText) {
-      progressText.textContent = `${current}/${max}`;
+      progressText.textContent = `${current}/${max}`
     }
   }
 
   public updateStats(totalPosts: number, matchedPosts: number, scrollCount: number): void {
-    const totalEl = this.overlay?.querySelector("#total-posts");
-    const matchedEl = this.overlay?.querySelector("#matched-posts");
-    const scrollEl = this.overlay?.querySelector("#scroll-count");
+    const totalEl = this.overlay?.querySelector('#total-posts')
+    const matchedEl = this.overlay?.querySelector('#matched-posts')
+    const scrollEl = this.overlay?.querySelector('#scroll-count')
 
-    if (totalEl) totalEl.textContent = totalPosts.toString();
-    if (matchedEl) matchedEl.textContent = matchedPosts.toString();
-    if (scrollEl) scrollEl.textContent = scrollCount.toString();
+    if (totalEl) totalEl.textContent = totalPosts.toString()
+    if (matchedEl) matchedEl.textContent = matchedPosts.toString()
+    if (scrollEl) scrollEl.textContent = scrollCount.toString()
   }
 
   public updateStatus(status: string): void {
     if (this.statusElement) {
-      this.statusElement.textContent = status;
+      this.statusElement.textContent = status
     }
   }
 
   private togglePause(): void {
-    this.isPaused = !this.isPaused;
-    
+    this.isPaused = !this.isPaused
+
     if (this.pauseButton) {
-      const icon = this.pauseButton.querySelector(".btn-icon");
-      const text = this.pauseButton.querySelector(".btn-text");
-      
+      const icon = this.pauseButton.querySelector('.btn-icon')
+      const text = this.pauseButton.querySelector('.btn-text')
+
       if (this.isPaused) {
-        if (icon) icon.textContent = "▶️";
-        if (text) text.textContent = "Tiếp tục";
-        this.pauseButton.classList.add("paused");
-        this.updateStatus("Đã tạm dừng");
+        if (icon) icon.textContent = '▶️'
+        if (text) text.textContent = 'Tiếp tục'
+        this.pauseButton.classList.add('paused')
+        this.updateStatus('Đã tạm dừng')
       } else {
-        if (icon) icon.textContent = "⏸️";
-        if (text) text.textContent = "Tạm dừng";
-        this.pauseButton.classList.remove("paused");
-        this.updateStatus("Đang quét...");
+        if (icon) icon.textContent = '⏸️'
+        if (text) text.textContent = 'Tạm dừng'
+        this.pauseButton.classList.remove('paused')
+        this.updateStatus('Đang quét...')
       }
     }
 
     if (this.overlay) {
       if (this.isPaused) {
-        this.overlay.querySelector(".scanner-card")?.classList.add("paused");
+        this.overlay.querySelector('.scanner-card')?.classList.add('paused')
       } else {
-        this.overlay.querySelector(".scanner-card")?.classList.remove("paused");
+        this.overlay.querySelector('.scanner-card')?.classList.remove('paused')
       }
     }
 
     if (this.onPauseCallback) {
-      this.onPauseCallback();
+      this.onPauseCallback()
     }
   }
 
   private stop(): void {
     if (this.onStopCallback) {
-      this.onStopCallback();
+      this.onStopCallback()
     }
-    this.hide();
+    this.hide()
   }
 
   public onPause(callback: () => void): void {
-    this.onPauseCallback = callback;
+    this.onPauseCallback = callback
   }
 
   public onStop(callback: () => void): void {
-    this.onStopCallback = callback;
+    this.onStopCallback = callback
   }
 
   public isPausedState(): boolean {
-    return this.isPaused;
+    return this.isPaused
   }
 
   public complete(totalPosts: number, matchedPosts: number): void {
-    if (!this.overlay) return;
+    if (!this.overlay) return
 
-    this.updateStatus("✅ Hoàn thành!");
-    
-    const messageEl = this.overlay.querySelector(".scanner-message");
+    this.updateStatus('✅ Hoàn thành!')
+
+    const messageEl = this.overlay.querySelector('.scanner-message')
     if (messageEl) {
       messageEl.innerHTML = `
         <strong>Quét xong!</strong><br>
         Tìm thấy <strong>${matchedPosts}</strong> posts khớp từ khóa trong tổng số <strong>${totalPosts}</strong> posts.
-      `;
-      (messageEl as HTMLElement).style.background = "#d4edda";
-      (messageEl as HTMLElement).style.borderColor = "#28a745";
+      `
+      ;(messageEl as HTMLElement).style.background = '#d4edda'
+      ;(messageEl as HTMLElement).style.borderColor = '#28a745'
     }
 
     // Hide pause button, change stop to close
     if (this.pauseButton) {
-      this.pauseButton.style.display = "none";
+      this.pauseButton.style.display = 'none'
     }
     if (this.stopButton) {
-      const icon = this.stopButton.querySelector(".btn-icon");
-      const text = this.stopButton.querySelector(".btn-text");
-      if (icon) icon.textContent = "✓";
-      if (text) text.textContent = "Đóng";
-      this.stopButton.style.background = "#4caf50";
+      const icon = this.stopButton.querySelector('.btn-icon')
+      const text = this.stopButton.querySelector('.btn-text')
+      if (icon) icon.textContent = '✓'
+      if (text) text.textContent = 'Đóng'
+      this.stopButton.style.background = '#4caf50'
     }
 
     // Stop animation
-    this.overlay.querySelector(".scanner-card")?.classList.add("paused");
+    this.overlay.querySelector('.scanner-card')?.classList.add('paused')
 
     // Auto-hide after 5 seconds
     setTimeout(() => {
-      this.hide();
-    }, 5000);
+      this.hide()
+    }, 5000)
   }
 }

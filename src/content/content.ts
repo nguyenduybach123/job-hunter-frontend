@@ -449,10 +449,6 @@ async function autoScroll(): Promise<void> {
  */
 
 let isScanning = false
-let stopRequested = false
-let lastProgress = 0
-let lastEmit = 0
-const EMIT_INTERVAL = 500 // ms
 
 function emitProgress() {
   const totalPosts = document.querySelectorAll('div[role="article"]').length
@@ -485,13 +481,29 @@ async function runScanFlow() {
 
     if (AUTO_SCROLL_CONFIG.enabled) {
       await autoScroll()
+      const result = await chrome.storage.local.get(['posts'])
+      const existingPosts: Post[] = (result.posts as Post[]) || []
+
+      chrome.runtime.sendMessage({
+        type: 'SCAN_DONE',
+        payload: { total: autoScrollState.totalPostsScanned, results: existingPosts }
+      })
     } else {
-      chrome.runtime.sendMessage({ type: 'SCAN_DONE' })
+      const result = await chrome.storage.local.get(['posts'])
+      const existingPosts: Post[] = (result.posts as Post[]) || []
+
+      chrome.runtime.sendMessage({
+        type: 'SCAN_DONE',
+        payload: { total: autoScrollState.totalPostsScanned, results: existingPosts }
+      })
     }
   } catch (err) {
     chrome.runtime.sendMessage({
       type: 'SCAN_ERROR',
-      payload: String(err)
+      payload: {
+        message: String(err),
+        posts: autoScrollState.totalPostsScanned
+      }
     })
   } finally {
     isScanning = false
@@ -508,7 +520,6 @@ chrome.runtime.onMessage.addListener((message: ScanMessage, sender, sendResponse
       sendResponse?.({ success: true })
       break
     case 'STOP_SCAN':
-      stopRequested = true
       autoScrollState.isStopped = true
       isScanning = false
       sendResponse?.({ success: true })

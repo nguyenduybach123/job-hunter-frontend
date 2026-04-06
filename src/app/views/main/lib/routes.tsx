@@ -15,15 +15,31 @@ const mainRoutes: RouteObject = {
     {
       index: true,
       lazy: async () => {
-        const { default: Home } = await import('../views/home/page')
+        const { default: Dashboard } = await import('../views/dashboard/page')
+        return {
+          element: <Dashboard />
+        }
+      }
+    },
+    {
+      path: 'history',
+      lazy: async () => {
+        const { default: Home } = await import('../views/history/page')
         return {
           element: <Home />
+        }
+      }
+    },
+    {
+      path: 'mail',
+      lazy: async () => {
+        const { default: Mail } = await import('../views/mail/page')
+        return {
+          element: <Mail />
         }
       }
     }
   ]
 }
-  
-
 
 export default mainRoutes

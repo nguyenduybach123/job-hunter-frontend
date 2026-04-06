@@ -48,3 +48,28 @@ export function downloadFile(blob: Blob, title: string) {
   document.body.removeChild(link)
   window.URL.revokeObjectURL(url)
 }
+
+export function convertFileToBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => {
+      const base64String = (reader.result as string).split(',')[1]
+      resolve(base64String)
+    }
+    reader.onerror = (error) => reject(error)
+    reader.readAsDataURL(file)
+  })
+}
+
+export function convertBase64ToFile(base64String: string, fileName: string, mimeType: string): File {
+  const byteCharacters = atob(base64String)
+
+  const byteNumbers = new Array(byteCharacters.length)
+  for (let i = 0; i < byteCharacters.length; i++) {
+    byteNumbers[i] = byteCharacters.charCodeAt(i)
+  }
+
+  const byteArray = new Uint8Array(byteNumbers)
+
+  return new File([byteArray], fileName, { type: mimeType })
+}

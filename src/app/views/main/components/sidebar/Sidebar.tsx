@@ -23,7 +23,8 @@ import {
   Mail,
   ChartColumnBigIcon,
   HistoryIcon,
-  MailIcon
+  MailIcon,
+  RadarIcon
 } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import Image from '@/components/ui/image'
@@ -71,7 +72,8 @@ const Sidebar: FC = () => {
     }
   }
 
-  const isExpandPanel = openPanel && openPanel !== 'mail' && openPanel !== 'statistic' && openPanel !== 'history'
+  const isExpandPanel =
+    openPanel && openPanel !== 'mail' && openPanel !== 'statistic' && openPanel !== 'history' && openPanel !== 'radar'
 
   return (
     <div
@@ -137,6 +139,22 @@ const Sidebar: FC = () => {
               <MailIcon className='h-5 w-5' />
             </Button>
             <div className='text-muted-foreground mt-1 text-center text-[9px] font-medium'>Mail</div>
+          </div>
+
+          <div className='relative mb-2'>
+            <Button
+              variant='ghost'
+              onClick={() => navigate('/radar')}
+              onMouseEnter={() => handlePanelChange('radar')}
+              className={`mx-auto h-10 w-10 shrink-0 transition-colors ${
+                openPanel === 'radar'
+                  ? 'text-foreground bg-accent'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+              }`}
+            >
+              <RadarIcon className='h-5 w-5' />
+            </Button>
+            <div className='text-muted-foreground mt-1 text-center text-[9px] font-medium'>Radar</div>
           </div>
           {/* 
           <div className='relative mb-2'>

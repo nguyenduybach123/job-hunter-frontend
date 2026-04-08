@@ -17,7 +17,7 @@ chrome.action.onClicked.addListener(() => {
 chrome.runtime.onMessage.addListener((message: ScanMessage, sender, sendResponse) => {
   switch (message.type) {
     case 'START_SCAN':
-      handleStartScan()
+      handleStartScan(message.payload?.url || FACEBOOK_URL)
       break
     case 'STOP_SCAN':
       handleStopScan()
@@ -35,24 +35,33 @@ chrome.runtime.onMessage.addListener((message: ScanMessage, sender, sendResponse
   return true
 })
 
-async function handleStartScan() {
+async function handleStartScan(url: string) {
   try {
-    const tabs = await chrome.tabs.query({ url: '*://*.facebook.com/*' })
-    let tabId: number
-    if (tabs.length > 0 && tabs[0].id) {
-      tabId = tabs[0].id
-      await chrome.tabs.update(tabId, { active: false })
-    } else {
-      const newTab = await chrome.tabs.create({ url: FACEBOOK_URL, active: false })
-      if (!newTab.id) throw new Error('Cannot create Facebook tab')
-      tabId = newTab.id
-      await waitForTabLoad(tabId)
-    }
-    scanningTabId = tabId
-    chrome.tabs.sendMessage(tabId, { type: 'START_SCAN' })
-    chrome.runtime.sendMessage({ type: 'SCAN_STARTED' })
-  } catch (error) {
-    chrome.runtime.sendMessage({ type: 'SCAN_ERROR', payload: String(error) })
+    const tab = await chrome.tabs.create({
+      url,
+      active: false // chạy ẩn
+    })
+
+    if (!tab.id) throw new Error('Cannot create tab')
+
+    await waitForTabLoad(tab.id)
+
+    // inject content script (QUAN TRỌNG)
+    await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      files: ['content.js']
+    })
+
+    scanningTabId = tab.id
+
+    chrome.tabs.sendMessage(tab.id, {
+      type: 'START_SCAN'
+    })
+  } catch (err) {
+    chrome.runtime.sendMessage({
+      type: 'SCAN_ERROR',
+      payload: String(err)
+    })
   }
 }
 

@@ -2,7 +2,7 @@ import { assign } from 'lodash-es'
 import { useChatStream } from '@/hooks'
 import { AGENT_CHAT_CONTEXT } from './lib/constant'
 import { FC, HTMLAttributes, useMemo } from 'react'
-import { AgentChatContent, AgentChatHeader, AgentChatPrompt } from './components'
+import { AgentChatContent, AgentChatHeader, AgentChatMessageBot, AgentChatPrompt } from './components'
 import { cn } from '@/utils/ui'
 
 interface Props extends HTMLAttributes<HTMLDivElement> {}
@@ -36,5 +36,6 @@ const AgentChatProvider: FC<Props> = ({ children, className, ...restProps }) => 
 export default assign(AgentChatProvider, {
   Header: AgentChatHeader,
   Content: AgentChatContent,
-  Prompt: AgentChatPrompt
+  Prompt: AgentChatPrompt,
+  MessageBot: AgentChatMessageBot
 })

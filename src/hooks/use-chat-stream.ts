@@ -2,14 +2,23 @@ import { useState, useCallback, useRef } from 'react'
 import type { AgentControllerChatBodyMessagesItem } from '@/api/models'
 import baseConfig from '@/configs/base'
 
+export interface ToolData {
+  name: string
+  data?: any
+}
+
 export type ChatMessage = AgentControllerChatBodyMessagesItem & {
   id: string
   timestamp: number
+  toolResults: ToolData[]
+  streamEvents?: StreamEvent[]
 }
 
 export type StreamEvent = {
-  type: 'status' | 'tool_call' | 'tool_result' | 'text' | 'error'
+  type: 'status' | 'tool_call' | 'tool_result' | 'text' | 'error' | 'done'
   content: string
+  tool?: ToolData['name']
+  data?: ToolData['data']
 }
 
 export type ChatStatus = 'idle' | 'streaming' | 'error'
@@ -29,9 +38,23 @@ export const useChatStream = (userId: string = 'demo-user'): AgentStream => {
   const [status, setStatus] = useState<ChatStatus>('idle')
   const [currentAssistantMessage, setCurrentAssistantMessage] = useState<string>('')
   const [streamingEvents, setStreamingEvents] = useState<StreamEvent[]>([])
+  const [toolResults, setToolResults] = useState<ToolData[]>([])
   const abortControllerRef = useRef<AbortController | null>(null)
 
-  const sendMessage = useCallback(
+  // Methods
+  const handleToolData = useCallback((event: StreamEvent): ToolData | undefined => {
+    console.log('Handling tool data event:', event)
+    if (event.type === 'tool_result') {
+      return {
+        name: event.tool || 'unknown_tool',
+        data: event.data
+      }
+    }
+    return undefined
+  }, [])
+
+  console.log('useChatStream state:', toolResults)
+  const handleSendMessage = useCallback(
     async (content: string) => {
       if (!content.trim() || status === 'streaming') return
 
@@ -40,6 +63,7 @@ export const useChatStream = (userId: string = 'demo-user'): AgentStream => {
         id: `user-${Date.now()}`,
         role: 'user',
         content,
+        toolResults: [],
         timestamp: Date.now()
       }
 
@@ -93,21 +117,42 @@ export const useChatStream = (userId: string = 'demo-user'): AgentStream => {
               try {
                 const data = JSON.parse(line.slice(6)) as StreamEvent
 
-                // Add event to streaming events
-                if (data.type === 'status' || data.type === 'tool_call' || data.type === 'tool_result') {
-                  setStreamingEvents((prev) => [...prev, data])
-                }
+                switch (data.type) {
+                  case 'status':
+                    setStreamingEvents((prev) => [...prev, data])
+                    break
+                  case 'tool_call':
+                  case 'tool_result':
+                    const toolData = handleToolData(data)
+                    if (toolData) {
+                      setToolResults((prev) => [...prev, toolData])
+                    }
+                    setStreamingEvents((prev) => [...prev, data])
+                    break
+                  case 'text':
+                    assistantMessage += data.content
+                    setCurrentAssistantMessage(assistantMessage)
+                    break
+                  case 'error':
+                  case 'done':
+                    if (data.type === 'error') {
+                      setStatus('error')
+                      assistantMessage += `[Error]: ${data.content}`
+                      setStreamingEvents((prev) => [...prev, data])
+                    }
 
-                // Handle text streaming
-                if (data.type === 'text') {
-                  assistantMessage += data.content
-                  setCurrentAssistantMessage(assistantMessage)
-                }
-
-                // Handle errors
-                if (data.type === 'error') {
-                  setStreamingEvents((prev) => [...prev, data])
-                  console.error('Stream error:', data.content)
+                    const assistantMsg: ChatMessage = {
+                      id: `assistant-${Date.now()}`,
+                      role: 'assistant',
+                      content: assistantMessage,
+                      streamEvents: streamingEvents,
+                      toolResults: toolResults,
+                      timestamp: Date.now()
+                    }
+                    setMessages((prev) => [...prev, assistantMsg])
+                    break
+                  default:
+                    console.warn('Unknown stream event type:', data.type)
                 }
               } catch (e) {
                 console.error('Parse error:', e)
@@ -116,20 +161,10 @@ export const useChatStream = (userId: string = 'demo-user'): AgentStream => {
           }
         }
 
-        // Add complete assistant message
-        if (assistantMessage) {
-          const assistantMsg: ChatMessage = {
-            id: `assistant-${Date.now()}`,
-            role: 'assistant',
-            content: assistantMessage,
-            timestamp: Date.now()
-          }
-          setMessages((prev) => [...prev, assistantMsg])
-        }
-
         setStatus('idle')
         setCurrentAssistantMessage('')
         setStreamingEvents([])
+        setToolResults([])
       } catch (error) {
         if ((error as Error).name === 'AbortError') {
           console.log('Request aborted')
@@ -171,7 +206,7 @@ export const useChatStream = (userId: string = 'demo-user'): AgentStream => {
     status,
     currentAssistantMessage,
     streamingEvents,
-    sendMessage,
+    sendMessage: handleSendMessage,
     cancelStream,
     clearMessages
   }

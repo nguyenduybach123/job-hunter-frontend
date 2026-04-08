@@ -38,6 +38,15 @@ const mainRoutes: RouteObject = {
           element: <Mail />
         }
       }
+    },
+    {
+      path: 'radar',
+      lazy: async () => {
+        const { default: Radar } = await import('../views/radar/page')
+        return {
+          element: <Radar />
+        }
+      }
     }
   ]
 }

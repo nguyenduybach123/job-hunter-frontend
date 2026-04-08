@@ -65,8 +65,9 @@ const SearchBarSection = () => {
   // Gửi tin nhắn như ChatContainer
   const handleSearch = async () => {
     if (!query.trim() || status === 'streaming') return
-    await sendMessage(query)
+    const currentQuery = query
     setQuery('')
+    await sendMessage(currentQuery)
   }
 
   const handleKeyPress = (e: React.KeyboardEvent<HTMLInputElement>) => {

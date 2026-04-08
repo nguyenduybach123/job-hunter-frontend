@@ -1,6 +1,3 @@
-export { ChatMessage } from './ChatMessage'
 export { StreamEvent } from './StreamEvent'
 export { TypingIndicator } from './TypingIndicator'
-export { ChatInterface } from './ChatInterface'
-export { ChatContainer } from './ChatContainer'
 export { default as AgentChat } from './agent-chat-provider'

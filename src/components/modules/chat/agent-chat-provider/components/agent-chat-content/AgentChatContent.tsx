@@ -46,7 +46,7 @@ const AgentChatContent: FC<Props> = (props) => {
     >
       {children(messages)}
       <AnimatePresence mode='wait'>
-        {hasEndOfContent && (
+        {hasEndOfContent && agentStream.status === 'idle' && (
           <Button variant={'ghost'} size={'icon'} className={'absolute right-4 bottom-4'}>
             <ArrowDownIcon className='size-4' />
           </Button>

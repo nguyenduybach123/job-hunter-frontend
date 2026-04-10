@@ -6,7 +6,6 @@
 export class ScannerOverlay {
   private overlay: HTMLDivElement | null = null
   private progressBar: HTMLDivElement | null = null
-  private statusElement: HTMLDivElement | null = null
   private pauseButton: HTMLButtonElement | null = null
   private stopButton: HTMLButtonElement | null = null
   private isPaused: boolean = false
@@ -25,47 +24,50 @@ export class ScannerOverlay {
       <div class="scanner-backdrop"></div>
       <div class="scanner-card">
         <div class="scanner-header">
-          <div class="scanner-icon">🔍</div>
-          <h2>Facebook Post Scanner</h2>
-          <div class="scanner-status">Đang quét...</div>
+          <h2>Scanning Posts</h2>
+          <div class="scanner-status">
+            <span class="status-indicator"></span>
+            <span class="status-text">In progress</span>
+          </div>
         </div>
         
         <div class="scanner-body">
           <div class="scanner-progress">
+            <div class="progress-info">
+              <span class="progress-label">Progress</span>
+              <span class="progress-text">0 of 0</span>
+            </div>
             <div class="progress-bar-container">
               <div class="progress-bar"></div>
             </div>
-            <div class="progress-text">0/0</div>
           </div>
           
           <div class="scanner-stats">
             <div class="stat-item">
-              <div class="stat-label">📊 Posts đã quét</div>
               <div class="stat-value" id="total-posts">0</div>
+              <div class="stat-label">Posts scanned</div>
             </div>
-            <div class="stat-item">
-              <div class="stat-label">✅ Posts tìm thấy</div>
+            <div class="stat-item stat-divider">
               <div class="stat-value" id="matched-posts">0</div>
+              <div class="stat-label">Posts matched</div>
             </div>
             <div class="stat-item">
-              <div class="stat-label">📜 Lần scroll</div>
               <div class="stat-value" id="scroll-count">0</div>
+              <div class="stat-label">Scrolls</div>
             </div>
           </div>
           
           <div class="scanner-message">
-            Vui lòng đợi... Extension đang tự động scroll và quét posts
+            Automatically scrolling and scanning posts. Please wait.
           </div>
         </div>
         
         <div class="scanner-footer">
           <button class="scanner-btn pause-btn" id="pause-btn">
-            <span class="btn-icon">⏸️</span>
-            <span class="btn-text">Tạm dừng</span>
+            <span class="btn-text">Pause</span>
           </button>
           <button class="scanner-btn stop-btn" id="stop-btn">
-            <span class="btn-icon">🛑</span>
-            <span class="btn-text">Dừng</span>
+            <span class="btn-text">Stop scanning</span>
           </button>
         </div>
       </div>
@@ -76,7 +78,6 @@ export class ScannerOverlay {
 
     // Get references
     this.progressBar = this.overlay.querySelector('.progress-bar')
-    this.statusElement = this.overlay.querySelector('.scanner-status')
     this.pauseButton = this.overlay.querySelector('#pause-btn')
     this.stopButton = this.overlay.querySelector('#stop-btn')
 
@@ -95,7 +96,7 @@ export class ScannerOverlay {
         right: 0;
         bottom: 0;
         z-index: 999999;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       }
 
       .scanner-backdrop {
@@ -104,8 +105,13 @@ export class ScannerOverlay {
         left: 0;
         right: 0;
         bottom: 0;
-        background: rgba(0, 0, 0, 0.7);
-        backdrop-filter: blur(4px);
+        background: rgba(0, 0, 0, 0.4);
+        animation: fadeIn 0.2s ease-out;
+      }
+
+      @keyframes fadeIn {
+        from { opacity: 0; }
+        to { opacity: 1; }
       }
 
       .scanner-card {
@@ -113,18 +119,18 @@ export class ScannerOverlay {
         top: 50%;
         left: 50%;
         transform: translate(-50%, -50%);
-        background: white;
-        border-radius: 16px;
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-        min-width: 450px;
-        max-width: 500px;
-        animation: slideIn 0.3s ease-out;
+        background: #ffffff;
+        border-radius: 0px;
+        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.12);
+        min-width: 420px;
+        max-width: 480px;
+        animation: slideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
       }
 
-      @keyframes slideIn {
+      @keyframes slideUp {
         from {
           opacity: 0;
-          transform: translate(-50%, -45%);
+          transform: translate(-50%, -48%);
         }
         to {
           opacity: 1;
@@ -133,164 +139,190 @@ export class ScannerOverlay {
       }
 
       .scanner-header {
-        padding: 24px;
-        border-bottom: 1px solid #eee;
-        text-align: center;
-      }
-
-      .scanner-icon {
-        font-size: 48px;
-        margin-bottom: 12px;
-        animation: pulse 2s infinite;
-      }
-
-      @keyframes pulse {
-        0%, 100% { transform: scale(1); }
-        50% { transform: scale(1.1); }
+        padding: 28px 28px 20px;
+        border-bottom: 1px solid #f0f0f0;
       }
 
       .scanner-header h2 {
-        margin: 0 0 8px 0;
-        font-size: 24px;
-        color: #333;
+        margin: 0 0 12px 0;
+        font-size: 20px;
+        font-weight: 600;
+        color: #1a1a1a;
+        letter-spacing: -0.02em;
       }
 
       .scanner-status {
-        font-size: 14px;
-        color: #667eea;
-        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        color: #666;
+      }
+
+      .status-indicator {
+        width: 6px;
+        height: 6px;
+        background: #3b82f6;
+        border-radius: 0px;
+        animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+      }
+
+      @keyframes pulse {
+        0%, 100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.5;
+        }
       }
 
       .scanner-body {
-        padding: 24px;
+        padding: 24px 28px;
       }
 
       .scanner-progress {
-        margin-bottom: 24px;
+        margin-bottom: 28px;
+      }
+
+      .progress-info {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 10px;
+      }
+
+      .progress-label {
+        font-size: 13px;
+        font-weight: 500;
+        color: #666;
+      }
+
+      .progress-text {
+        font-size: 13px;
+        font-weight: 600;
+        color: #1a1a1a;
+        font-variant-numeric: tabular-nums;
       }
 
       .progress-bar-container {
         width: 100%;
-        height: 8px;
-        background: #eee;
-        border-radius: 4px;
+        height: 4px;
+        background: #f0f0f0;
+        border-radius: 0px;
         overflow: hidden;
-        margin-bottom: 8px;
       }
 
       .progress-bar {
         height: 100%;
-        background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
-        border-radius: 4px;
-        transition: width 0.3s ease;
+        background: #1a1a1a;
+        border-radius: 0px;
+        transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
         width: 0%;
-      }
-
-      .progress-text {
-        text-align: center;
-        font-size: 14px;
-        color: #666;
-        font-weight: 500;
       }
 
       .scanner-stats {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        gap: 16px;
-        margin-bottom: 20px;
+        gap: 0;
+        margin-bottom: 24px;
+        padding: 20px 0;
+        border-top: 1px solid #f0f0f0;
+        border-bottom: 1px solid #f0f0f0;
       }
 
       .stat-item {
         text-align: center;
-        padding: 12px;
-        background: #f8f9fa;
-        border-radius: 8px;
+        position: relative;
+      }
+
+      .stat-divider {
+        border-left: 1px solid #f0f0f0;
+        border-right: 1px solid #f0f0f0;
+      }
+
+      .stat-value {
+        font-size: 28px;
+        font-weight: 600;
+        color: #1a1a1a;
+        line-height: 1;
+        margin-bottom: 8px;
+        font-variant-numeric: tabular-nums;
       }
 
       .stat-label {
         font-size: 12px;
-        color: #666;
-        margin-bottom: 8px;
-      }
-
-      .stat-value {
-        font-size: 24px;
-        font-weight: bold;
-        color: #667eea;
+        color: #999;
+        font-weight: 500;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
       }
 
       .scanner-message {
         text-align: center;
         color: #666;
-        font-size: 14px;
-        padding: 12px;
-        background: #fff3cd;
-        border-radius: 8px;
-        border: 1px solid #ffc107;
+        font-size: 13px;
+        line-height: 1.5;
       }
 
       .scanner-footer {
-        padding: 16px 24px;
-        border-top: 1px solid #eee;
+        padding: 20px 28px 28px;
         display: flex;
-        gap: 12px;
+        gap: 10px;
       }
 
       .scanner-btn {
         flex: 1;
-        padding: 12px 24px;
-        border: none;
-        border-radius: 8px;
-        font-size: 14px;
-        font-weight: 600;
+        padding: 11px 20px;
+        border: 1px solid #e0e0e0;
+        border-radius: 0px;
+        font-size: 13px;
+        font-weight: 500;
         cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        transition: all 0.2s;
+        background: #ffffff;
+        color: #1a1a1a;
+        transition: all 0.15s ease;
       }
 
-      .pause-btn {
-        background: #ffc107;
-        color: #000;
+      .scanner-btn:hover {
+        background: #fafafa;
+        border-color: #d0d0d0;
       }
 
-      .pause-btn:hover {
-        background: #ffb300;
-        transform: translateY(-2px);
-        box-shadow: 0 4px 8px rgba(255, 193, 7, 0.3);
+      .scanner-btn:active {
+        transform: scale(0.98);
       }
 
       .pause-btn.paused {
-        background: #4caf50;
+        background: #1a1a1a;
+        color: #ffffff;
+        border-color: #1a1a1a;
       }
 
       .pause-btn.paused:hover {
-        background: #45a049;
+        background: #333;
+        border-color: #333;
       }
 
       .stop-btn {
-        background: #f44336;
-        color: white;
+        color: #666;
       }
 
       .stop-btn:hover {
-        background: #d32f2f;
-        transform: translateY(-2px);
-        box-shadow: 0 4px 8px rgba(244, 67, 54, 0.3);
+        background: #fafafa;
+        color: #1a1a1a;
       }
 
-      .btn-icon {
-        font-size: 16px;
-      }
-
-      .scanner-card.paused .scanner-icon {
+      .scanner-card.paused .status-indicator {
+        background: #f59e0b;
         animation: none;
       }
 
-      .scanner-card.paused .scanner-status {
-        color: #ffc107;
+      .scanner-card.paused .status-text {
+        color: #f59e0b;
+      }
+
+      .scanner-card.paused .progress-bar {
+        background: #d0d0d0;
       }
     `
     document.head.appendChild(style)
@@ -319,7 +351,7 @@ export class ScannerOverlay {
 
     const progressText = this.overlay?.querySelector('.progress-text')
     if (progressText) {
-      progressText.textContent = `${current}/${max}`
+      progressText.textContent = `${current} of ${max}`
     }
   }
 
@@ -334,8 +366,9 @@ export class ScannerOverlay {
   }
 
   public updateStatus(status: string): void {
-    if (this.statusElement) {
-      this.statusElement.textContent = status
+    const statusText = this.overlay?.querySelector('.status-text')
+    if (statusText) {
+      statusText.textContent = status
     }
   }
 
@@ -343,19 +376,16 @@ export class ScannerOverlay {
     this.isPaused = !this.isPaused
 
     if (this.pauseButton) {
-      const icon = this.pauseButton.querySelector('.btn-icon')
       const text = this.pauseButton.querySelector('.btn-text')
 
       if (this.isPaused) {
-        if (icon) icon.textContent = '▶️'
-        if (text) text.textContent = 'Tiếp tục'
+        if (text) text.textContent = 'Resume'
         this.pauseButton.classList.add('paused')
-        this.updateStatus('Đã tạm dừng')
+        this.updateStatus('Paused')
       } else {
-        if (icon) icon.textContent = '⏸️'
-        if (text) text.textContent = 'Tạm dừng'
+        if (text) text.textContent = 'Pause'
         this.pauseButton.classList.remove('paused')
-        this.updateStatus('Đang quét...')
+        this.updateStatus('In progress')
       }
     }
 
@@ -394,16 +424,13 @@ export class ScannerOverlay {
   public complete(totalPosts: number, matchedPosts: number): void {
     if (!this.overlay) return
 
-    this.updateStatus('✅ Hoàn thành!')
+    this.updateStatus('Completed')
 
     const messageEl = this.overlay.querySelector('.scanner-message')
     if (messageEl) {
       messageEl.innerHTML = `
-        <strong>Quét xong!</strong><br>
-        Tìm thấy <strong>${matchedPosts}</strong> posts khớp từ khóa trong tổng số <strong>${totalPosts}</strong> posts.
+        Found <strong>${matchedPosts}</strong> matching posts out of <strong>${totalPosts}</strong> total posts scanned.
       `
-      ;(messageEl as HTMLElement).style.background = '#d4edda'
-      ;(messageEl as HTMLElement).style.borderColor = '#28a745'
     }
 
     // Hide pause button, change stop to close
@@ -411,15 +438,20 @@ export class ScannerOverlay {
       this.pauseButton.style.display = 'none'
     }
     if (this.stopButton) {
-      const icon = this.stopButton.querySelector('.btn-icon')
       const text = this.stopButton.querySelector('.btn-text')
-      if (icon) icon.textContent = '✓'
-      if (text) text.textContent = 'Đóng'
-      this.stopButton.style.background = '#4caf50'
+      if (text) text.textContent = 'Close'
+      this.stopButton.style.background = '#1a1a1a'
+      this.stopButton.style.color = '#ffffff'
+      this.stopButton.style.borderColor = '#1a1a1a'
     }
 
     // Stop animation
     this.overlay.querySelector('.scanner-card')?.classList.add('paused')
+    const statusIndicator = this.overlay.querySelector('.status-indicator') as HTMLElement
+    if (statusIndicator) {
+      statusIndicator.style.background = '#10b981'
+      statusIndicator.style.animation = 'none'
+    }
 
     // Auto-hide after 5 seconds
     setTimeout(() => {

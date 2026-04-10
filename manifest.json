@@ -3,7 +3,8 @@
   "name": "Facebook Post Scanner",
   "version": "1.0.0",
   "description": "Scans Facebook feed and extracts posts containing job-related keywords",
-  "permissions": ["storage"],
+  "permissions": ["storage", "scripting", "tabs"],
+  "host_permissions": ["https://*.facebook.com/*"],
   "action": {
     "default_title": "Open Scanner"
   },

@@ -20,6 +20,14 @@ export const useMultiScanner = (onScanDone?: (id: string, results: any[]) => voi
     window.chrome?.runtime?.sendMessage({ type: 'START_SCAN', payload: { id, url } })
   }, [])
 
+  const stopScan = useCallback((id: string) => {
+    window.chrome?.runtime?.sendMessage({ type: 'STOP_SCAN', payload: { id } })
+    setScanStates((prev) => ({
+      ...prev,
+      [id]: { ...prev[id], isScanning: false }
+    }))
+  }, [])
+
   useEffect(() => {
     const listener = (msg: any) => {
       const { groupId, type, payload } = msg
@@ -29,7 +37,15 @@ export const useMultiScanner = (onScanDone?: (id: string, results: any[]) => voi
         case 'SCAN_PROGRESS':
           setScanStates((prev) => ({
             ...prev,
-            [groupId]: { ...prev[groupId], progress: payload.progress, stats: payload }
+            [groupId]: {
+              ...prev[groupId],
+              progress: payload.progress || 0,
+              stats: {
+                total: payload.total || 0,
+                matched: payload.matched || 0,
+                scrolls: payload.scrolls || 0
+              }
+            }
           }))
           break
         case 'SCAN_DONE':
@@ -37,9 +53,15 @@ export const useMultiScanner = (onScanDone?: (id: string, results: any[]) => voi
             ...prev,
             [groupId]: { ...prev[groupId], isScanning: false, progress: 100 }
           }))
-          onScanDone?.(groupId, payload.results)
+          onScanDone?.(groupId, payload.results || [])
           break
-        // ... xử lý SCAN_ERROR
+        case 'SCAN_ERROR':
+          setScanStates((prev) => ({
+            ...prev,
+            [groupId]: { ...prev[groupId], isScanning: false, progress: 0 }
+          }))
+          console.error(`Scan error for group ${groupId}:`, payload)
+          break
       }
     }
 
@@ -47,5 +69,5 @@ export const useMultiScanner = (onScanDone?: (id: string, results: any[]) => voi
     return () => window.chrome?.runtime?.onMessage.removeListener(listener)
   }, [onScanDone])
 
-  return { scanStates, startScan }
+  return { scanStates, startScan, stopScan }
 }

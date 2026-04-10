@@ -8,6 +8,24 @@ import { ScannerOverlay } from './overlay'
 
 type MessageType = 'START_SCAN' | 'STOP_SCAN' | 'SCAN_STARTED' | 'SCAN_PROGRESS' | 'SCAN_DONE' | 'SCAN_ERROR'
 
+interface AutoScrollState {
+  isRunning: boolean
+  scrollCount: number
+  consecutiveNoNewPosts: number
+  lastPostCount: number
+  totalPostsScanned: number
+  isPaused: boolean
+  isStopped: boolean
+}
+
+interface ScanContext {
+  jobId: string
+  processedPosts: Set<string>
+  autoScrollState: AutoScrollState
+  isScanning: boolean
+  overlay: ScannerOverlay | null
+}
+
 interface ScanProgressPayload {
   progress: number
   total: number
@@ -23,9 +41,6 @@ interface ScanMessage {
 // Keywords to search for (in lowercase)
 const KEYWORDS = ['tuyển dụng', 'job', 'intern']
 
-// Store processed post IDs to avoid duplicates
-const processedPosts = new Set<string>()
-
 // Auto-scroll configuration
 const AUTO_SCROLL_CONFIG = {
   enabled: true, // Bật/tắt auto-scroll
@@ -36,19 +51,26 @@ const AUTO_SCROLL_CONFIG = {
   minPostsBeforeScroll: 5 // Tối thiểu posts phải scan trước khi scroll
 }
 
-// Auto-scroll state
-let autoScrollState = {
-  isRunning: false,
-  scrollCount: 0,
-  consecutiveNoNewPosts: 0,
-  lastPostCount: 0,
-  totalPostsScanned: 0,
-  isPaused: false,
-  isStopped: false
-}
+// Current scan context (one per tab)
+let context: ScanContext | null = null
 
-// Overlay instance
-let overlay: ScannerOverlay | null = null
+function createContext(jobId: string): ScanContext {
+  return {
+    jobId,
+    processedPosts: new Set<string>(),
+    isScanning: false,
+    overlay: null,
+    autoScrollState: {
+      isRunning: false,
+      scrollCount: 0,
+      consecutiveNoNewPosts: 0,
+      lastPostCount: 0,
+      totalPostsScanned: 0,
+      isPaused: false,
+      isStopped: false
+    }
+  }
+}
 
 /**
  * Generate a unique ID for a post based on its content
@@ -204,8 +226,8 @@ function extractTimestamp(postElement: Element): Date | undefined {
 /**
  * Scan Facebook feed for posts and save to storage
  */
-async function scanFacebookPosts(): Promise<void> {
-  console.log('🔍 Starting Facebook post scan...')
+async function scanFacebookPosts(ctx: ScanContext): Promise<void> {
+  console.log(`🔍 Starting Facebook post scan for job: ${ctx.jobId}`)
 
   // Find all post elements
   const postElements = document.querySelectorAll<HTMLDivElement>('div[role="article"]')
@@ -233,11 +255,11 @@ async function scanFacebookPosts(): Promise<void> {
       const postId = generatePostId(postText)
 
       // Skip if already processed
-      if (processedPosts.has(postId)) {
+      if (ctx.processedPosts.has(postId)) {
         return
       }
 
-      processedPosts.add(postId)
+      ctx.processedPosts.add(postId)
 
       const post: Post = {
         id: postId,
@@ -255,34 +277,34 @@ async function scanFacebookPosts(): Promise<void> {
   })
 
   // Update auto-scroll state
-  if (newPosts.length === 0 && autoScrollState.isRunning) {
-    autoScrollState.consecutiveNoNewPosts++
+  if (newPosts.length === 0 && ctx.autoScrollState.isRunning) {
+    ctx.autoScrollState.consecutiveNoNewPosts++
   } else if (newPosts.length > 0) {
-    autoScrollState.consecutiveNoNewPosts = 0
+    ctx.autoScrollState.consecutiveNoNewPosts = 0
   }
 
   if (newPosts.length > 0) {
     await savePosts(newPosts)
-    autoScrollState.totalPostsScanned += newPosts.length
+    ctx.autoScrollState.totalPostsScanned += newPosts.length
     console.log(`✅ Saved ${newPosts.length} new posts with keywords`)
-    console.log(`📈 Total unique posts scanned: ${autoScrollState.totalPostsScanned}`)
+    console.log(`📈 Total unique posts scanned: ${ctx.autoScrollState.totalPostsScanned}`)
 
     // Update overlay if running
-    if (overlay && autoScrollState.isRunning) {
+    if (ctx.overlay && ctx.autoScrollState.isRunning) {
       const totalPosts = postElements.length
-      overlay.updateStats(totalPosts, autoScrollState.totalPostsScanned, autoScrollState.scrollCount)
+      ctx.overlay.updateStats(totalPosts, ctx.autoScrollState.totalPostsScanned, ctx.autoScrollState.scrollCount)
     }
   } else {
     console.log(`ℹ️ No new posts found with keywords (${totalMatchingPosts} matching posts already processed)`)
 
     // Update overlay even if no new posts
-    if (overlay && autoScrollState.isRunning) {
+    if (ctx.overlay && ctx.autoScrollState.isRunning) {
       const totalPosts = postElements.length
-      overlay.updateStats(totalPosts, autoScrollState.totalPostsScanned, autoScrollState.scrollCount)
+      ctx.overlay.updateStats(totalPosts, ctx.autoScrollState.totalPostsScanned, ctx.autoScrollState.scrollCount)
     }
   }
 
-  emitProgress()
+  emitProgress(ctx)
 
   console.log('✨ Scan complete!')
 }
@@ -329,137 +351,134 @@ async function savePosts(newPosts: Post[]): Promise<void> {
 /**
  * Auto-scroll to load more posts
  */
-async function autoScroll(): Promise<void> {
+async function autoScroll(ctx: ScanContext): Promise<void> {
   if (!AUTO_SCROLL_CONFIG.enabled) {
-    console.log('⏸️ Auto-scroll is disabled')
+    console.log('[Content] ⏸️ Auto-scroll is disabled')
     return
   }
 
-  if (autoScrollState.isRunning) {
-    console.log('🔄 Auto-scroll already running')
+  if (ctx.autoScrollState.isRunning) {
+    console.log('[Content] 🔄 Auto-scroll already running')
     return
   }
 
   // Create and show overlay
-  overlay = new ScannerOverlay()
-  overlay.show()
-  overlay.updateProgress(0, AUTO_SCROLL_CONFIG.maxScrolls)
+  ctx.overlay = new ScannerOverlay()
+  ctx.overlay.show()
+  ctx.overlay.updateProgress(0, AUTO_SCROLL_CONFIG.maxScrolls)
 
   // Setup overlay callbacks
-  overlay.onPause(() => {
-    autoScrollState.isPaused = !autoScrollState.isPaused
-    if (autoScrollState.isPaused) {
-      console.log('⏸️ Auto-scroll paused by user')
+  ctx.overlay.onPause(() => {
+    ctx.autoScrollState.isPaused = !ctx.autoScrollState.isPaused
+    if (ctx.autoScrollState.isPaused) {
+      console.log('[Content] ⏸️ Auto-scroll paused by user')
     } else {
-      console.log('▶️ Auto-scroll resumed by user')
+      console.log('[Content] ▶️ Auto-scroll resumed by user')
     }
   })
 
-  overlay.onStop(() => {
-    autoScrollState.isStopped = true
-    console.log('🛑 Auto-scroll stopped by user')
+  ctx.overlay.onStop(() => {
+    ctx.autoScrollState.isStopped = true
+    console.log('[Content] 🛑 Auto-scroll stopped by user')
   })
 
-  autoScrollState.isRunning = true
-  autoScrollState.scrollCount = 0
-  autoScrollState.consecutiveNoNewPosts = 0
-  autoScrollState.totalPostsScanned = processedPosts.size
-  autoScrollState.isPaused = false
-  autoScrollState.isStopped = false
+  ctx.autoScrollState.isRunning = true
+  ctx.autoScrollState.scrollCount = 0
+  ctx.autoScrollState.consecutiveNoNewPosts = 0
+  ctx.autoScrollState.totalPostsScanned = ctx.processedPosts.size
+  ctx.autoScrollState.isPaused = false
+  ctx.autoScrollState.isStopped = false
 
-  console.log('🚀 Starting auto-scroll...')
+  console.log(`🚀 Starting auto-scroll for job: ${ctx.jobId}`)
   console.log(
     `⚙️ Config: Max ${AUTO_SCROLL_CONFIG.maxScrolls} scrolls, ${AUTO_SCROLL_CONFIG.scrollInterval}ms interval`
   )
 
-  const scrollInterval = setInterval(async () => {
-    // Check if user stopped
-    if (autoScrollState.isStopped) {
-      clearInterval(scrollInterval)
-      autoScrollState.isRunning = false
-      console.log('🛑 Auto-scroll stopped by user')
-      return
-    }
+  return new Promise((resolve) => {
+    const scrollInterval = setInterval(async () => {
+      // Check if user stopped
+      if (ctx.autoScrollState.isStopped) {
+        clearInterval(scrollInterval)
+        ctx.autoScrollState.isRunning = false
+        console.log('[Content] 🛑 Auto-scroll stopped by user')
+        resolve()
+        return
+      }
 
-    // Check if paused
-    if (autoScrollState.isPaused) {
-      console.log('⏸️ Auto-scroll paused, waiting...')
-      return
-    }
+      // Check if paused
+      if (ctx.autoScrollState.isPaused) {
+        console.log('⏸️ Auto-scroll paused, waiting...')
+        return
+      }
 
-    // Check stop conditions
-    if (autoScrollState.scrollCount >= AUTO_SCROLL_CONFIG.maxScrolls) {
-      clearInterval(scrollInterval)
-      autoScrollState.isRunning = false
+      // Check stop conditions
+      if (ctx.autoScrollState.scrollCount >= AUTO_SCROLL_CONFIG.maxScrolls) {
+        clearInterval(scrollInterval)
+        ctx.autoScrollState.isRunning = false
+        const totalPosts = document.querySelectorAll('div[role="article"]').length
+        console.log(`🏁 Auto-scroll completed: Reached max scrolls (${AUTO_SCROLL_CONFIG.maxScrolls})`)
+        console.log(`✅ Total posts scanned: ${ctx.autoScrollState.totalPostsScanned}`)
+        ctx.overlay?.complete(totalPosts, ctx.autoScrollState.totalPostsScanned)
+        return
+      }
+
+      if (ctx.autoScrollState.consecutiveNoNewPosts >= AUTO_SCROLL_CONFIG.stopIfNoNewPosts) {
+        clearInterval(scrollInterval)
+        ctx.autoScrollState.isRunning = false
+        const totalPosts = document.querySelectorAll('div[role="article"]').length
+        console.log(`🏁 Auto-scroll stopped: No new posts after ${AUTO_SCROLL_CONFIG.stopIfNoNewPosts} scrolls`)
+        console.log(`✅ Total posts scanned: ${ctx.autoScrollState.totalPostsScanned}`)
+        ctx.overlay?.complete(totalPosts, ctx.autoScrollState.totalPostsScanned)
+        return
+      }
+
+      // Check if reached bottom
+      const scrollHeight = document.documentElement.scrollHeight
+      const scrollTop = window.pageYOffset || document.documentElement.scrollTop
+      const clientHeight = document.documentElement.clientHeight
+
+      if (scrollTop + clientHeight >= scrollHeight - 100) {
+        clearInterval(scrollInterval)
+        ctx.autoScrollState.isRunning = false
+        const totalPosts = document.querySelectorAll('div[role="article"]').length
+        console.log(`🏁 Auto-scroll completed: Reached bottom of page`)
+        console.log(`✅ Total posts scanned: ${ctx.autoScrollState.totalPostsScanned}`)
+        ctx.overlay?.complete(totalPosts, ctx.autoScrollState.totalPostsScanned)
+        return
+      }
+
+      // Scroll down
+      ctx.autoScrollState.scrollCount++
+      window.scrollBy({
+        top: AUTO_SCROLL_CONFIG.scrollDistance,
+        behavior: 'smooth'
+      })
+
+      console.log(`📜 Auto-scroll ${ctx.autoScrollState.scrollCount}/${AUTO_SCROLL_CONFIG.maxScrolls} - Scrolling...`)
+
+      // Update overlay progress
       const totalPosts = document.querySelectorAll('div[role="article"]').length
-      console.log(`🏁 Auto-scroll completed: Reached max scrolls (${AUTO_SCROLL_CONFIG.maxScrolls})`)
-      console.log(`✅ Total posts scanned: ${autoScrollState.totalPostsScanned}`)
-      overlay?.complete(totalPosts, autoScrollState.totalPostsScanned)
-      return
-    }
+      ctx.overlay?.updateProgress(ctx.autoScrollState.scrollCount, AUTO_SCROLL_CONFIG.maxScrolls)
+      ctx.overlay?.updateStats(totalPosts, ctx.autoScrollState.totalPostsScanned, ctx.autoScrollState.scrollCount)
 
-    if (autoScrollState.consecutiveNoNewPosts >= AUTO_SCROLL_CONFIG.stopIfNoNewPosts) {
-      clearInterval(scrollInterval)
-      autoScrollState.isRunning = false
-      const totalPosts = document.querySelectorAll('div[role="article"]').length
-      console.log(`🏁 Auto-scroll stopped: No new posts after ${AUTO_SCROLL_CONFIG.stopIfNoNewPosts} scrolls`)
-      console.log(`✅ Total posts scanned: ${autoScrollState.totalPostsScanned}`)
-      overlay?.complete(totalPosts, autoScrollState.totalPostsScanned)
-      return
-    }
-
-    // Check if reached bottom
-    const scrollHeight = document.documentElement.scrollHeight
-    const scrollTop = window.pageYOffset || document.documentElement.scrollTop
-    const clientHeight = document.documentElement.clientHeight
-
-    if (scrollTop + clientHeight >= scrollHeight - 100) {
-      clearInterval(scrollInterval)
-      autoScrollState.isRunning = false
-      const totalPosts = document.querySelectorAll('div[role="article"]').length
-      console.log(`🏁 Auto-scroll completed: Reached bottom of page`)
-      console.log(`✅ Total posts scanned: ${autoScrollState.totalPostsScanned}`)
-      overlay?.complete(totalPosts, autoScrollState.totalPostsScanned)
-      return
-    }
-
-    // Scroll down
-    autoScrollState.scrollCount++
-    window.scrollBy({
-      top: AUTO_SCROLL_CONFIG.scrollDistance,
-      behavior: 'smooth'
-    })
-
-    console.log(`📜 Auto-scroll ${autoScrollState.scrollCount}/${AUTO_SCROLL_CONFIG.maxScrolls} - Scrolling...`)
-
-    // Update overlay progress
-    const totalPosts = document.querySelectorAll('div[role="article"]').length
-    overlay?.updateProgress(autoScrollState.scrollCount, AUTO_SCROLL_CONFIG.maxScrolls)
-    overlay?.updateStats(totalPosts, autoScrollState.totalPostsScanned, autoScrollState.scrollCount)
-
-    // Wait a bit for posts to load, then scan
-    await new Promise((resolve) => setTimeout(resolve, 1500))
-    await scanFacebookPosts()
-  }, AUTO_SCROLL_CONFIG.scrollInterval)
+      // Wait a bit for posts to load, then scan
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+      await scanFacebookPosts(ctx)
+    }, AUTO_SCROLL_CONFIG.scrollInterval)
+  })
 }
 
-/**
- * ENTRY POINT CONTROLLED BY BACKGROUND
- * KHÔNG auto chạy nữa
- */
-
-let isScanning = false
-
-function emitProgress() {
+function emitProgress(ctx: ScanContext) {
   const totalPosts = document.querySelectorAll('div[role="article"]').length
 
   chrome.runtime.sendMessage({
     type: 'SCAN_PROGRESS',
     payload: {
-      progress: Math.round((autoScrollState.scrollCount / AUTO_SCROLL_CONFIG.maxScrolls) * 100),
+      jobId: ctx.jobId,
+      progress: Math.round((ctx.autoScrollState.scrollCount / AUTO_SCROLL_CONFIG.maxScrolls) * 100),
       total: totalPosts,
-      matched: autoScrollState.totalPostsScanned,
-      scrolls: autoScrollState.scrollCount
+      matched: ctx.autoScrollState.totalPostsScanned,
+      scrolls: ctx.autoScrollState.scrollCount
     }
   })
 }
@@ -467,85 +486,115 @@ function emitProgress() {
 /**
  * Main scan flow (controlled externally)
  */
-async function runScanFlow() {
-  if (isScanning) return
+async function runScanFlow(ctx: ScanContext) {
+  if (ctx.isScanning) {
+    console.log(`⚠️ Job ${ctx.jobId} is already scanning`)
+    return
+  }
 
-  isScanning = true
-  autoScrollState.isStopped = false
+  ctx.isScanning = true
+  ctx.autoScrollState.isStopped = false
 
-  chrome.runtime.sendMessage({ type: 'SCAN_STARTED' })
+  chrome.runtime.sendMessage({
+    type: 'SCAN_STARTED',
+    payload: { jobId: ctx.jobId }
+  })
 
   try {
-    // scan lần đầu
-    await scanFacebookPosts()
+    await scanFacebookPosts(ctx)
 
     if (AUTO_SCROLL_CONFIG.enabled) {
-      await autoScroll()
+      await autoScroll(ctx)
+
       const result = await chrome.storage.local.get(['posts'])
       const existingPosts: Post[] = (result.posts as Post[]) || []
 
       chrome.runtime.sendMessage({
         type: 'SCAN_DONE',
-        payload: { total: autoScrollState.totalPostsScanned, results: existingPosts }
-      })
-    } else {
-      const result = await chrome.storage.local.get(['posts'])
-      const existingPosts: Post[] = (result.posts as Post[]) || []
-
-      chrome.runtime.sendMessage({
-        type: 'SCAN_DONE',
-        payload: { total: autoScrollState.totalPostsScanned, results: existingPosts }
+        payload: {
+          jobId: ctx.jobId,
+          total: ctx.autoScrollState.totalPostsScanned,
+          results: existingPosts
+        }
       })
     }
   } catch (err) {
     chrome.runtime.sendMessage({
       type: 'SCAN_ERROR',
       payload: {
+        jobId: ctx.jobId,
         message: String(err),
-        posts: autoScrollState.totalPostsScanned
+        posts: ctx.autoScrollState.totalPostsScanned
       }
     })
   } finally {
-    isScanning = false
+    ctx.isScanning = false
   }
 }
-
 /**
  * LISTEN COMMAND FROM BACKGROUND
  */
-chrome.runtime.onMessage.addListener((message: ScanMessage, sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((message: ScanMessage) => {
   switch (message.type) {
-    case 'START_SCAN':
-      runScanFlow()
-      sendResponse?.({ success: true })
+    case 'START_SCAN': {
+      const jobId = message.payload?.jobId
+      if (!jobId) {
+        console.error('[Content] ⚠️ START_SCAN received without jobId')
+        return
+      }
+
+      // Prevent duplicate scan in same tab
+      if (context && context.isScanning) {
+        console.warn(`⚠️ Job ${context.jobId} is already running in this tab. Ignoring new scan request.`)
+        return
+      }
+
+      // Create fresh context for new job
+      context = createContext(jobId)
+      console.log(`[Content] Created new scan context for job: ${jobId}`)
+
+      runScanFlow(context)
       break
-    case 'STOP_SCAN':
-      autoScrollState.isStopped = true
-      isScanning = false
-      sendResponse?.({ success: true })
+    }
+
+    case 'STOP_SCAN': {
+      if (!context) {
+        console.warn('⚠️ STOP_SCAN received but no active scan')
+        return
+      }
+
+      console.log(`🛑 Stopping scan for job: ${context.jobId}`)
+      context.autoScrollState.isStopped = true
+      context.isScanning = false
+
+      // Clean up overlay
+      if (context.overlay) {
+        context.overlay = null
+      }
       break
-    default:
-      break
+    }
   }
+
   return true
 })
 
 // Manual scroll detection (backup)
 let scrollTimeout: number
 window.addEventListener('scroll', () => {
-  if (autoScrollState.isRunning) return // Skip if auto-scrolling
+  if (!context || context.autoScrollState.isRunning) return // Skip if no context or auto-scrolling
 
   clearTimeout(scrollTimeout)
   scrollTimeout = window.setTimeout(() => {
-    console.log('\n🔄 Manual scroll detected, re-scanning...')
-    scanFacebookPosts()
+    if (!context) return
+    console.log(`\n🔄 Manual scroll detected for job ${context.jobId}, re-scanning...`)
+    scanFacebookPosts(context)
   }, 2000)
 })
 
 // Also scan when tab becomes visible (user switches back)
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) {
-    console.log('\n👁️ Tab visible, re-scanning...')
-    scanFacebookPosts()
+  if (!document.hidden && context) {
+    console.log(`\n👁️ Tab visible for job ${context.jobId}, re-scanning...`)
+    scanFacebookPosts(context)
   }
 })

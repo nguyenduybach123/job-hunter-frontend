@@ -17,4 +17,8 @@ export interface CreatePostDto {
   keywords?: string[];
   /** Whether this post is identified as a job posting */
   isJob?: boolean;
+  /** Group name (optional) */
+  groupName?: string;
+  /** Group URL (optional) */
+  groupUrl?: string;
 }

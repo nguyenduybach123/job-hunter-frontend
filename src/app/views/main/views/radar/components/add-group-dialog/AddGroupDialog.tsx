@@ -4,24 +4,55 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 
 import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
 import { AddGroupFormValues } from './lib/types'
 import { ADD_GROUP_FORM_DEFAULT_VALUES, ADD_GROUP_FORM_SCHEMA } from './lib/constants'
-import { de } from 'zod/v4/locales'
+import { useGroupControllerUpsertGroup } from '@/api/endpoints/groups'
+import { toast } from 'sonner'
+import { useState } from 'react'
 
 export const AddGroupDialog = () => {
+  const [open, setOpen] = useState(false)
+
   const form = useForm<AddGroupFormValues>({
-    resolver: zodResolver(ADD_GROUP_FORM_SCHEMA),
     defaultValues: ADD_GROUP_FORM_DEFAULT_VALUES
   })
 
-  const onSubmit = (values: AddGroupFormValues) => {
-    console.log(values)
-    // TODO: call API
+  const upsertGroupMutation = useGroupControllerUpsertGroup()
+
+  const onSubmit = async (values: AddGroupFormValues) => {
+    try {
+      // Manual validation
+      const result = ADD_GROUP_FORM_SCHEMA.safeParse(values)
+      if (!result.success) {
+        const errors = result.error.flatten().fieldErrors
+        if (errors.name) {
+          form.setError('name', { message: errors.name[0] })
+        }
+        if (errors.link) {
+          form.setError('link', { message: errors.link[0] })
+        }
+        return
+      }
+
+      await upsertGroupMutation.mutateAsync({
+        data: {
+          name: values.name,
+          url: values.link,
+          platform: 'facebook'
+        }
+      })
+
+      toast.success('Thêm nhóm thành công!')
+      form.reset()
+      setOpen(false)
+    } catch (error) {
+      toast.error('Thêm nhóm thất bại!')
+      console.error('Failed to add group:', error)
+    }
   }
 
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button className='rounded-none'>Add Group</Button>
       </DialogTrigger>
@@ -52,12 +83,12 @@ export const AddGroupDialog = () => {
 
           {/* Actions */}
           <div className='flex justify-end gap-2 border-t border-gray-200 pt-2'>
-            <Button type='button' variant='ghost' className='rounded-none'>
+            <Button type='button' variant='ghost' className='rounded-none' onClick={() => setOpen(false)}>
               Cancel
             </Button>
 
-            <Button type='submit' className='rounded-none'>
-              Save
+            <Button type='submit' className='rounded-none' disabled={upsertGroupMutation.isPending}>
+              {upsertGroupMutation.isPending ? 'Đang lưu...' : 'Save'}
             </Button>
           </div>
         </form>

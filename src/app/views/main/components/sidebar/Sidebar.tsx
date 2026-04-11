@@ -156,6 +156,22 @@ const Sidebar: FC = () => {
             </Button>
             <div className='text-muted-foreground mt-1 text-center text-[9px] font-medium'>Radar</div>
           </div>
+
+          <div className='relative mb-2'>
+            <Button
+              variant='ghost'
+              onClick={() => navigate('/jobs')}
+              onMouseEnter={() => handlePanelChange('jobs')}
+              className={`mx-auto h-10 w-10 shrink-0 transition-colors ${
+                openPanel === 'jobs'
+                  ? 'text-foreground bg-accent'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-accent'
+              }`}
+            >
+              <RadarIcon className='h-5 w-5' />
+            </Button>
+            <div className='text-muted-foreground mt-1 text-center text-[9px] font-medium'>Jobs</div>
+          </div>
           {/* 
           <div className='relative mb-2'>
             <Button

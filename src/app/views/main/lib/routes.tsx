@@ -1,6 +1,7 @@
 // Core
 import { ROUTE_PATHS } from '@/constants/path'
 import { RouteObject } from 'react-router-dom'
+import jobRoutes from '../views/jobs/lib/routes'
 
 // App routes
 const mainRoutes: RouteObject = {
@@ -47,7 +48,8 @@ const mainRoutes: RouteObject = {
           element: <Radar />
         }
       }
-    }
+    },
+    jobRoutes
   ]
 }
 

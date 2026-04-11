@@ -76,9 +76,10 @@ if(cvControllerUploadCvBody.desiredRole !== undefined) {
 
   return coreInstance<cvControllerUploadCvResponse>(getCvControllerUploadCvUrl(),
   {
+    ...options,
     method: 'POST'
     ,
-    data:
+    body:
       formData,
   }
 );}
